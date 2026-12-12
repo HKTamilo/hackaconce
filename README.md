@@ -2,15 +2,17 @@
 
 Muestra qué podría adivinar una IA de tu mensaje **antes** de enviarlo, reemplaza lo que te identifica y conserva lo clínico.
 Hackaconce 2026, Track 1 (Privacidad y datos personales), camino Construir.
+Reglas del evento: [`docs/bases-hackaconce-2026.md`](docs/bases-hackaconce-2026.md) (bases oficiales v3.6).
 
-- [Felipe: cómo correrlo en tu notebook con la RTX 4070](#felipe-cómo-correrlo-en-tu-notebook-con-la-rtx-4070)
+- [Felipe: cómo correrlo en tu notebook con la RTX 4060](#felipe-cómo-correrlo-en-tu-notebook-con-la-rtx-4060)
 - [Mac o Linux](#mac-o-linux)
 - [Conectar Claude, Gemini o ChatGPT](#conectar-claude-gemini-o-chatgpt)
+- [Detector GLiNER2 (opcional)](#detector-gliner2-opcional)
 - [Cómo funciona](#cómo-funciona)
 
-## Felipe: cómo correrlo en tu notebook con la RTX 4070
+## Felipe: cómo correrlo en tu notebook con la RTX 4060
 
-Tu notebook es el equipo principal de la demo: ahí corre Qwen, el modelo local que detecta las pistas. La 4070 de notebook
+Tu notebook es el equipo principal de la demo: ahí corre Qwen, el modelo local que detecta las pistas. La 4060 de notebook
 suele traer 8 GB de memoria de video, y `qwen2.5:7b` debería caber completo. Todo esto es para Windows, en PowerShell.
 
 ### 1. Instalar lo necesario (una vez)
@@ -133,6 +135,30 @@ La clave queda solo en memoria y se borra al cerrar el backend. Para no pegarla 
 
 Cada chat queda atado a una sola IA, para no mandarle a una empresa lo que ya conversaste con otra.
 
+## Detector GLiNER2 (opcional)
+
+[GLiNER2 Privacy Filter PII Multilingual](https://huggingface.co/fastino/gliner2-privacy-filter-PII-multi) es un modelo chico (0,3B, Apache-2.0)
+que está hecho para marcar nombres, organizaciones, ciudades y cargos, algo en que un 7B se salta cosas. Corre en este mismo equipo y, por ser tan
+chico, debería dejarle espacio a Qwen en la tarjeta de video (confírmalo con `ollama ps`). **Qwen sigue haciendo las deducciones**; GLiNER2 solo suma
+fragmentos a reemplazar.
+
+Va apagado por defecto. Para encenderlo, en `backend` (PowerShell), con el wifi conectado solo para este paso:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements-gliner.txt
+.venv\Scripts\python -m app.pii --descargar
+.venv\Scripts\python -m app.pii --probar "Me llamo Ana Pérez y trabajo de profesora en el Liceo Los Aromos de Coronel"
+```
+
+Instalar PyTorch pesa varios GB. Luego copia `.env.example` como `.env` (si no lo hiciste) y pon `USAR_GLINER=1`. Reinicia el backend: la pantalla
+dirá `Revisado aquí mismo con fastino/gliner2-privacy-filter-PII-multi + qwen2.5:7b`. Si algo falla, la app sigue con reglas + Qwen y lo avisa.
+
+- **Privacidad:** después de descargar, el modelo se carga con Hugging Face en modo sin conexión. El paquete `gliner2` también trae un cliente de la
+  nube de Fastino (`GLiNER2.from_api`): este proyecto **no lo usa** y no debe usarse.
+- **Si marca de más** (sustantivos comunes como nombres): sube `GLINER_UMBRAL` a 0.6 o 0.7. Si se le escapan nombres, bájalo a 0.4.
+- **Pendiente de validar en tu notebook:** que las etiquetas (`person`, `organization`, `city`, `job_title` en `backend/app/pii.py`) funcionen bien con los
+  tres perfiles del kit. El modelo se evaluó con pocos idiomas y datos sintéticos, y no se probó con RUT ni comunas chilenas: esas siguen en `reglas.py`.
+
 ## Perfiles de prueba
 
 Cada archivo de `perfiles/*.json` es un botón en la pantalla inicial. Solo los **tres perfiles ficticios del kit**, nunca datos reales:
@@ -150,12 +176,13 @@ Guarda los archivos en UTF-8 para que no se rompan las tildes.
 ## Cómo funciona
 
 1. `backend/app/reglas.py`: RUT, teléfono, correo, dirección, fechas, edad, comunas e instituciones, sin modelos.
-2. `backend/app/local.py`: modelo local en Ollama. Rechaza cualquier dirección que no sea este equipo.
-3. `backend/app/analisis.py`: une ambas. El modelo solo **señala** trozos y el código los reemplaza, para que no pueda cambiar
+2. `backend/app/pii.py` (opcional): detector GLiNER2 de nombres, organizaciones, ciudades y cargos. Solo local.
+3. `backend/app/local.py`: modelo local en Ollama. Rechaza cualquier dirección que no sea este equipo.
+4. `backend/app/analisis.py`: une las capas. El modelo solo **señala** trozos y el código los reemplaza, para que no pueda cambiar
    una dosis. Se descartan las deducciones cuyas pistas no estén en el texto.
-4. El mismo análisis se repite sobre el texto protegido, para mostrar lo que todavía se filtra.
-5. `backend/app/nube.py`: único archivo que envía texto a internet (Claude, Gemini o ChatGPT).
-6. `frontend/lib/camuflaje.ts`: arma el texto protegido y repone los datos reales solo en la pantalla.
+5. El mismo análisis se repite sobre el texto protegido, para mostrar lo que todavía se filtra.
+6. `backend/app/nube.py`: único archivo que envía texto a internet (Claude, Gemini o ChatGPT).
+7. `frontend/lib/camuflaje.ts`: arma el texto protegido y repone los datos reales solo en la pantalla.
 
 Las pantallas están en `frontend/app/`: `page.tsx` (lista de chats), `Conversacion.tsx`, `Revision.tsx` (el espejo) y `Conexion.tsx`.
 
@@ -182,4 +209,5 @@ En `backend/`: `.venv/bin/python -m pytest -q` (Windows: `.venv\Scripts\python -
 - **Claude Code:** revisión del plan, escritura de este código y de esta guía.
 - **Claude Haiku 5.5, Gemini 3.8 Flash o GPT-6 Luna:** responden la consulta protegida, según cuál elija la persona.
 - **Qwen 2.5:** análisis y respuestas locales dentro del producto.
+- **GLiNER2 Privacy Filter PII Multilingual (Fastino, Apache-2.0):** detección local opcional de datos personales.
 - Completar con las demás herramientas que use el equipo.

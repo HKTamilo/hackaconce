@@ -68,8 +68,8 @@ export function Revision(p: Props) {
         <h2 className="text-2xl font-bold">Esto se puede adivinar de ti</h2>
         <p className="mt-1 text-sm text-suave">
           Todavía no sale nada de tu computador.{" "}
-          {p.motor === "solo_reglas"
-            ? <span className="text-ocre">Revisión básica, solo con reglas: {p.detalleMotor}. Puede pasar por alto pistas.</span>
+          {p.motor === "solo_reglas" || p.motor === "reglas+gliner"
+            ? <span className="text-ocre">Revisión básica, sin el modelo que deduce pistas: {p.detalleMotor}. Puede pasar por alto pistas.</span>
             : `Revisado aquí mismo con ${p.detalleMotor}.`}
         </p>
       </header>

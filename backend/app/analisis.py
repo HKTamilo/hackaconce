@@ -2,7 +2,7 @@
 import re
 from typing import get_args
 
-from . import local, reglas
+from . import local, pii, reglas
 from .modelos import Analisis, Deduccion, Espejo, Fragmento
 
 # Lo que el modelo puede proponer: tipo -> (accion, alias o reemplazo)
@@ -163,18 +163,31 @@ def _esquema(**propiedades) -> dict:
 
 async def analizar(texto: str, enviados: list[str], alias: dict[str, str]) -> Analisis:
     todo = "\n".join([*enviados, texto])
+    de_pii, falla_pii = None, ""
+    if pii.activo():
+        try:
+            de_pii = await pii.fragmentos(texto)
+        except pii.PiiNoDisponible as e:
+            falla_pii = f"GLiNER2 no disponible: {e}"
     try:
         datos = await local.json_estructurado(
             BASE + PEDIR_FRAGMENTOS, _mensaje(texto, enviados),
             _esquema(fragmentos=ESQUEMA_FRAGMENTOS, deducciones=ESQUEMA_DEDUCCIONES),
         )
-        motor, detalle = "reglas+modelo", local.modelo()
+        falla_qwen = ""
     except local.LocalNoDisponible as e:
-        datos, motor, detalle = {}, "solo_reglas", str(e)
+        datos, falla_qwen = {}, str(e)
+    del_qwen = datos.get("fragmentos")
+    crudos = [*(de_pii or []), *(del_qwen if isinstance(del_qwen, list) else [])]
+    motor = "+".join(["reglas", *(["gliner"] if de_pii is not None else []), *([] if falla_qwen else ["modelo"])])
+    usados = [n for n, ok in ((pii.modelo(), de_pii is not None), (local.modelo(), not falla_qwen)) if ok]
+    detalle = " + ".join(usados) or "; ".join(x for x in (falla_qwen, falla_pii) if x)
+    if usados and (falla_qwen or falla_pii):
+        detalle += f" ({falla_qwen or falla_pii})"
     return Analisis(
-        fragmentos=fragmentar(texto, datos.get("fragmentos"), alias),
+        fragmentos=fragmentar(texto, crudos, alias),
         deducciones=_unir(_limpiar_deducciones(datos.get("deducciones"), todo), _deducciones_de_reglas(todo)),
-        motor=motor, detalle_motor=detalle,
+        motor=motor if motor != "reglas" else "solo_reglas", detalle_motor=detalle,
     )
 
 

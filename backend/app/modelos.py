@@ -41,7 +41,7 @@ class PedidoAnalisis(BaseModel):
 class Analisis(BaseModel):
     fragmentos: list[Fragmento]
     deducciones: list[Deduccion]
-    motor: Literal["reglas+modelo", "solo_reglas"]
+    motor: Literal["reglas+gliner+modelo", "reglas+gliner", "reglas+modelo", "solo_reglas"]
     detalle_motor: str
 
 
