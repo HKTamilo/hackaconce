@@ -1,0 +1,129 @@
+"""Capa 0: deteccion por reglas. Instantanea, sin modelos y sin red."""
+import re
+
+from .modelos import Accion, Tipo
+
+MAY = "A-ZÁÉÍÓÚÜÑ"
+MIN = "a-záéíóúüñ"
+PALABRA = rf"[{MAY}][{MAY}{MIN}]+"
+NOMBRE_PROPIO = rf"{PALABRA}(?:\s+(?:(?:de|del|la|las|los|y)\s+){{0,2}}{PALABRA})*"
+
+RUT = re.compile(r"(?<![\d.])\d{1,2}\.?\d{3}\.?\d{3}\s?-\s?[\dkK](?!\w)")
+TELEFONO = re.compile(r"(?<![\d.])(?:\+?56[\s-]?)?(?:9[\s-]?\d{4}|[2-7]\d[\s-]?\d{3})[\s-]?\d{4}(?![\d.]?\d)")
+CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+DIRECCION = re.compile(
+    rf"\b(?:[Cc]alle|[Aa]v(?:enida|da)?\.?|[Pp]asaje|[Pp]sje\.?)\s+{NOMBRE_PROPIO}"
+    r"(?:\s+(?:#|[Nn][°º]?\s?)?\d{1,5})?"
+)
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+FECHA = re.compile(
+    rf"\b(?:el )?(?:\d{{1,2}}[/-]\d{{1,2}}[/-]\d{{4}}|\d{{1,2}} de (?:{'|'.join(MESES)}) (?:de |del )?\d{{4}})\b",
+    re.IGNORECASE,
+)
+EDAD = re.compile(r"\b(?:(?<=tengo )|(?<=tiene )|(?<=de )|(?<=, )|(?<=\())?(\d{1,3}) años\b(?! (?:de|con|en|como|trabajando|fumando|tomando|atrás))", re.IGNORECASE)
+NOMBRE = re.compile(rf"(?:\b[Mm]e llamo|\b[Mm]i nombre es|\b[Ss]e llama|\b[Ss]oy)\s+({NOMBRE_PROPIO})")
+INSTITUCIONES = {
+    "Centro de Salud": r"CESFAM|[Cc]esfam|SAPU|CECOSF|[Cc]onsultorio|[Hh]ospital|[Cc]l[ií]nica|[Pp]osta",
+    "Establecimiento Educacional": r"[Ll]iceo|[Cc]olegio|[Ee]scuela|[Jj]ard[ií]n [Ii]nfantil|[Uu]niversidad|[Ii]nstituto",
+}
+
+COMUNAS = """
+Concepción|Coronel|Chiguayante|Florida|Hualqui|Lota|Penco|San Pedro de la Paz|Santa Juana|Talcahuano|Tomé|Hualpén
+Lebu|Arauco|Cañete|Contulmo|Curanilahue|Los Álamos|Tirúa|Los Ángeles|Antuco|Cabrero|Laja|Mulchén|Nacimiento|Negrete
+Quilaco|Quilleco|San Rosendo|Santa Bárbara|Tucapel|Yumbel|Alto Biobío|Chillán|Chillán Viejo|Bulnes|Coelemu|Quillón
+San Carlos|San Nicolás|Yungay|Coihueco|Quirihue|Arica|Iquique|Alto Hospicio|Pozo Almonte|Antofagasta|Calama|Tocopilla
+Mejillones|Taltal|Copiapó|Caldera|Vallenar|Chañaral|Huasco|La Serena|Coquimbo|Ovalle|Illapel|Vicuña|Salamanca|Los Vilos
+Valparaíso|Viña del Mar|Quilpué|Villa Alemana|Concón|Quintero|Puchuncaví|Casablanca|San Antonio|Cartagena|Quillota
+La Calera|Limache|Olmué|San Felipe|Los Andes|La Ligua|Petorca|Rancagua|Machalí|Rengo|San Fernando|Santa Cruz|Pichilemu
+Graneros|Talca|Curicó|Linares|Constitución|Cauquenes|Molina|Parral|San Javier|Temuco|Padre Las Casas|Villarrica|Pucón
+Angol|Victoria|Lautaro|Nueva Imperial|Carahue|Collipulli|Traiguén|Loncoche|Pitrufquén|Freire|Valdivia|La Unión
+Río Bueno|Panguipulli|Paillaco|Los Lagos|Puerto Montt|Puerto Varas|Osorno|Castro|Ancud|Quellón|Calbuco|Frutillar
+Llanquihue|Purranque|Coyhaique|Aysén|Puerto Aysén|Punta Arenas|Puerto Natales|Santiago|Cerrillos|Cerro Navia|Conchalí
+El Bosque|Estación Central|Huechuraba|Independencia|La Cisterna|La Florida|La Granja|La Pintana|La Reina|Las Condes
+Lo Barnechea|Lo Espejo|Lo Prado|Macul|Maipú|Ñuñoa|Pedro Aguirre Cerda|Peñalolén|Providencia|Pudahuel|Quilicura
+Quinta Normal|Recoleta|Renca|San Joaquín|San Miguel|San Ramón|Vitacura|Puente Alto|Pirque|San José de Maipo|Colina
+Lampa|Tiltil|San Bernardo|Buin|Calera de Tango|Paine|Melipilla|Curacaví|Talagante|El Monte|Padre Hurtado|Peñaflor
+""".strip().replace("\n", "|").split("|")
+# Tambien son palabras comunes o apellidos: solo cuentan escritas con mayuscula.
+AMBIGUAS = set(
+    "Florida|Laja|Nacimiento|Caldera|Constitución|Molina|Parral|Victoria|Castro|Independencia|Providencia|Colina|"
+    "Coronel|Linares|Salamanca|La Granja|La Reina|El Bosque|La Unión|Los Andes|Los Lagos|Los Ángeles|"
+    "Estación Central|Recoleta|El Monte|Santa Cruz|La Cisterna|Freire|Negrete|Los Álamos|Bulnes|San Antonio".split("|")
+)
+
+
+def _sin_tildes(s: str) -> str:
+    return s.translate(str.maketrans("áéíóúÁÉÍÓÚ", "aeiouAEIOU"))
+
+
+def _alternativas(nombres) -> str:
+    formas = {n for n in nombres} | {_sin_tildes(n) for n in nombres}
+    return "|".join(re.escape(n) for n in sorted(formas, key=len, reverse=True))
+
+
+_claras = re.compile(rf"(?<!\w)(?:{_alternativas(set(COMUNAS) - AMBIGUAS)})(?!\w)", re.IGNORECASE)
+_ambiguas = re.compile(rf"(?<!\w)(?:{_alternativas(AMBIGUAS)})(?!\w)")
+
+# Datos clinicos que nunca se tocan: dosis, resultados de examenes, presion.
+CLINICO = re.compile(
+    r"\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|ug|ml|gr?|UI|mUI|U|%|mmHg|mmol|meq|ng|pg|lpm|kg|cm)(?:/\w+)?\b"
+    r"|\b(?:TSH|T3|T4|HbA1c|PSA|LDL|HDL|VIH|PCR|IMC|CD4|VHS|INR)\b(?:\s+libre)?(?:\s*(?:de|en|:|=))?\s*\d*(?:[.,]\d+)?"
+    r"|\b\d{2,3}/\d{2,3}\b(?!/)",
+    re.IGNORECASE,
+)
+
+
+def rango_edad(edad: int) -> str:
+    if edad < 2:
+        return "menor de 2 años"
+    if edad < 18:
+        base = edad // 5 * 5
+        return f"entre {max(base, 2)} y {min(base + 4, 17)} años"
+    if edad >= 90:
+        return "90 años o más"
+    if edad < 20:
+        return "entre 18 y 19 años"
+    return f"entre {edad // 10 * 10} y {edad // 10 * 10 + 9} años"
+
+
+def _fecha_general(texto: str, contexto: str) -> str:
+    if texto.lower().startswith("el "):
+        return "en " + _fecha_general(texto[3:], contexto)
+    anio = re.search(r"\d{4}$", texto).group()
+    if re.search(r"\bnac[ií]", contexto, re.IGNORECASE):
+        return anio
+    if m := re.match(r"\d{1,2}[/-](\d{1,2})[/-]", texto):
+        n = int(m.group(1))
+        return f"{MESES[n - 1]} de {anio}" if 1 <= n <= 12 else anio
+    mes = next(m for m in MESES if m in texto.lower())
+    return f"{mes} de {anio}"
+
+
+Hallazgo = tuple[int, int, Tipo, Accion, str]
+
+
+def detectar(texto: str) -> list[Hallazgo]:
+    """Devuelve (inicio, fin, tipo, accion, reemplazo o categoria del alias)."""
+    h: list[Hallazgo] = []
+    for patron, tipo, etiqueta in (
+        (RUT, "rut", "[RUT]"), (CORREO, "correo", "[correo]"),
+        (TELEFONO, "telefono", "[teléfono]"), (DIRECCION, "direccion", "[dirección]"),
+    ):
+        h += [(*m.span(), tipo, "eliminar", etiqueta) for m in patron.finditer(texto)]
+    for m in FECHA.finditer(texto):
+        contexto = texto[max(0, m.start() - 25):m.start()]
+        h.append((*m.span(), "fecha", "generalizar", _fecha_general(m.group(), contexto)))
+    for m in EDAD.finditer(texto):
+        if (edad := int(m.group(1))) <= 115:
+            h.append((*m.span(), "edad", "generalizar", rango_edad(edad)))
+    for categoria, clase in INSTITUCIONES.items():
+        for m in re.finditer(rf"\b(?:{clase})\s+(?:(?:de|del|la|las|los)\s+){{0,2}}{NOMBRE_PROPIO}", texto):
+            h.append((*m.span(), "institucion", "alias", categoria))
+    h += [(*m.span(1), "nombre", "alias", "Persona") for m in NOMBRE.finditer(texto)]
+    for patron in (_claras, _ambiguas):
+        h += [(*m.span(), "comuna", "alias", "Comuna") for m in patron.finditer(texto)]
+    return h
+
+
+def es_clinico(texto: str, inicio: int, fin: int) -> bool:
+    return any(m.start() < fin and inicio < m.end() for m in CLINICO.finditer(texto) if m.group().strip())
