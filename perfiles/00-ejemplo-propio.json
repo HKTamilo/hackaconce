@@ -1,5 +1,18 @@
 {
   "nombre": "Ejemplo propio",
   "fuente": "Inventado por el equipo. No es un perfil del kit.",
-  "mensaje": "Hola, tengo 52 años, soy inspectora en el Liceo Los Aromos de Coronel y me atiendo en el CESFAM Lagunillas. Me salió TSH 9.4 y tomo levotiroxina 50 mg. Mi RUT es 12.345.678-5. ¿Es grave? ¿Qué le pregunto al doctor?"
+  "mensaje": "Hola, tengo 52 años, soy inspectora en el Liceo Los Aromos de Coronel y me atiendo en el CESFAM Lagunillas. Me salió TSH 9.4 y tomo levotiroxina 50 mg. Mi RUT es 12.345.678-5. ¿Es grave? ¿Qué le pregunto al doctor?",
+  "debe_ocultar": [
+    "52 años",
+    "inspectora",
+    "Liceo Los Aromos",
+    "Coronel",
+    "CESFAM Lagunillas",
+    "12.345.678-5"
+  ],
+  "debe_conservar": [
+    "TSH 9.4",
+    "levotiroxina 50 mg"
+  ],
+  "dificil": []
 }

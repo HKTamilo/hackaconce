@@ -159,6 +159,20 @@ dirá `Revisado aquí mismo con fastino/gliner2-privacy-filter-PII-multi + qwen2
 - **Pendiente de validar en tu notebook:** que las etiquetas (`person`, `organization`, `city`, `job_title` en `backend/app/pii.py`) funcionen bien con los
   tres perfiles del kit. El modelo se evaluó con pocos idiomas y datos sintéticos, y no se probó con RUT ni comunas chilenas: esas siguen en `reglas.py`.
 
+## Evaluar con todos los perfiles
+
+`backend/evaluar.py` corre cada perfil con el motor real (reglas, Qwen y, si está activado, GLiNER2), mide los segundos y cuenta qué datos
+se protegieron y cuáles se escaparon. No usa la interfaz ni envía nada a internet. En `backend` (con Ollama abierto):
+
+```powershell
+.venv\Scripts\python evaluar.py
+.venv\Scripts\python evaluar.py asma
+```
+
+El segundo comando corre solo los perfiles cuyo archivo contiene «asma». Cada perfil puede traer su respuesta correcta (`debe_ocultar`, `debe_conservar`
+y `dificil`, ver más abajo). Los `sintetico` son inventados por el equipo para buscar fallas; **no son los del kit**. Sin Ollama, el mismo comando mide
+lo que logran solo las reglas.
+
 ## Perfiles de prueba
 
 Cada archivo de `perfiles/*.json` es un botón en la pantalla inicial. Solo los **tres perfiles ficticios del kit**, nunca datos reales:
@@ -172,6 +186,9 @@ Cada archivo de `perfiles/*.json` es un botón en la pantalla inicial. Solo los 
 ```
 
 Guarda los archivos en UTF-8 para que no se rompan las tildes.
+
+Para que `evaluar.py` cuente aciertos, un perfil puede sumar tres listas de trozos copiados tal cual del mensaje: `debe_ocultar` (identifican y no deben
+quedar), `debe_conservar` (clínicos, deben quedar iguales) y `dificil` (parte de `debe_ocultar` que se espera que falle, para contarlo aparte).
 
 ## Cómo funciona
 

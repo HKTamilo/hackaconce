@@ -20,8 +20,13 @@ FECHA = re.compile(
     rf"\b(?:el )?(?:\d{{1,2}}[/-]\d{{1,2}}[/-]\d{{4}}|\d{{1,2}} de (?:{'|'.join(MESES)}) (?:de |del )?\d{{4}})\b",
     re.IGNORECASE,
 )
-EDAD = re.compile(r"\b(?:(?<=tengo )|(?<=tiene )|(?<=de )|(?<=, )|(?<=\())?(\d{1,3}) años\b(?! (?:de|con|en|como|trabajando|fumando|tomando|atrás))", re.IGNORECASE)
-NOMBRE = re.compile(rf"(?:\b[Mm]e llamo|\b[Mm]i nombre es|\b[Ss]e llama|\b[Ss]oy)\s+({NOMBRE_PROPIO})")
+# Los rangos que escribe rango_edad() no cuentan como una edad escrita tal cual (el espejo vuelve a leer el texto protegido).
+EDAD = re.compile(
+    r"\b(?:(?<=tengo )|(?<=tiene )|(?<=de )|(?<=, )|(?<=\())?(?<!\d y )(?<!menor de )(\d{1,3}) años\b"
+    r"(?! (?:de|con|en|como|trabajando|fumando|tomando|atrás|o más))",
+    re.IGNORECASE,
+)
+NOMBRE = re.compile(rf"(?:\b[Mm]e llamo|\b[Mm]i nombre es|\b[Ss]e llama|\b[Ss]oy)\s+(?!Persona [A-Z]{{1,2}}\b)({NOMBRE_PROPIO})")
 # Ocupaciones frecuentes, solo en primera persona («soy inspectora», «trabajo como enfermero»): decir «mi hijo es profesor»
 # o «soy diabética» no cuenta. La lista es cerrada y nunca estara completa: lo que falte lo puede marcar el modelo.
 OCUPACIONES = (

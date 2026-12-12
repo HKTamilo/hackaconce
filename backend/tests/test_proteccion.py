@@ -4,7 +4,7 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
-from app import analisis, local, nube, pii
+from app import analisis, local, nube, pii, reglas
 from app.main import app
 from app.modelos import Turno
 
@@ -246,3 +246,35 @@ def test_mensaje_del_ejemplo_ya_no_deja_escapar_la_ocupacion():
 ])
 def test_tome_el_verbo_no_es_la_comuna_tome(texto, queda):
     assert proteger(texto) == queda
+
+
+# --- El espejo vuelve a leer el texto ya protegido: lo generado por la app no debe contarse como dato filtrado. ---
+
+@pytest.mark.parametrize("texto", [
+    "tengo entre 50 y 59 años", "menor de 2 años", "tiene entre 5 y 9 años", "tengo 90 años o más",
+    "me llamo Persona A y vivo en Comuna A", "soy Persona B",
+])
+def test_lo_que_genera_la_app_no_se_detecta_como_dato_propio(texto):
+    assert reglas.detectar(texto) == []
+
+
+@pytest.mark.parametrize("texto,tipo", [
+    ("tengo 52 años", "edad"), ("mi mamá, de 52 años, tiene", "edad"), ("me llamo Ana Pérez", "nombre"),
+])
+def test_lo_escrito_por_la_persona_sigue_detectandose(texto, tipo):
+    assert [h[2] for h in reglas.detectar(texto)] == [tipo]
+
+
+def test_perfiles_de_prueba_estan_bien_formados():
+    import json
+    from pathlib import Path
+    for archivo in sorted((Path(__file__).resolve().parents[2] / "perfiles").glob("*.json")):
+        perfil = json.loads(archivo.read_text(encoding="utf-8"))
+        assert {"nombre", "fuente", "mensaje"} <= set(perfil), archivo.name
+        for clave in ("debe_ocultar", "debe_conservar", "dificil"):
+            for trozo in perfil.get(clave, []):
+                assert trozo in perfil["mensaje"], f"{archivo.name}: «{trozo}» no está en el mensaje"
+        # Lo clinico nunca lo toca el codigo, ni siquiera sin modelo.
+        protegido = proteger(perfil["mensaje"])
+        for trozo in perfil.get("debe_conservar", []):
+            assert trozo in protegido, f"{archivo.name}: se alteró «{trozo}»"
