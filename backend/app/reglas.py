@@ -22,6 +22,21 @@ FECHA = re.compile(
 )
 EDAD = re.compile(r"\b(?:(?<=tengo )|(?<=tiene )|(?<=de )|(?<=, )|(?<=\())?(\d{1,3}) años\b(?! (?:de|con|en|como|trabajando|fumando|tomando|atrás))", re.IGNORECASE)
 NOMBRE = re.compile(rf"(?:\b[Mm]e llamo|\b[Mm]i nombre es|\b[Ss]e llama|\b[Ss]oy)\s+({NOMBRE_PROPIO})")
+# Ocupaciones frecuentes, solo en primera persona («soy inspectora», «trabajo como enfermero»): decir «mi hijo es profesor»
+# o «soy diabética» no cuenta. La lista es cerrada y nunca estara completa: lo que falte lo puede marcar el modelo.
+OCUPACIONES = (
+    r"profesor|docente|educador|inspector|director|orientador|parvulari|"
+    r"enfermer|t[eé]cnic[oa] en enfermer[ií]a|param[eé]dic|m[eé]dic|doctor|dentista|matron|psic[oó]log|kinesi[oó]log|"
+    r"nutricionista|fonoaudi[oó]log|terapeuta|abogad|juez|notari|ingenier|arquitect|contador|auditor|administrativ|"
+    r"secretari|vendedor|cajer|garz[oó]n|cociner|panader|carnicer|conductor|chofer|taxista|camionero|mec[aá]nic|"
+    r"electricist|gasf[ií]ter|carpinter|alba[ñn]il|guardia|carabinero|polic[ií]a|bombero|militar|periodista|"
+    r"dise[ñn]ador|programador|peluquer|costurer|agricultor|pescador|minero|obrero|feriante|comerciante|empresari"
+)
+OCUPACION = re.compile(
+    rf"\b(?:[Ss]oy|[Tt]rabajo\s+(?:como|de)|[Mm]e\s+desempe[ñn]o\s+como|[Ee]jerzo\s+como)\s+(?:(?:un|una)\s+)?"
+    rf"((?:{OCUPACIONES})\w*)",
+    re.IGNORECASE,
+)
 INSTITUCIONES = {
     "Centro de Salud": r"CESFAM|[Cc]esfam|SAPU|CECOSF|[Cc]onsultorio|[Hh]ospital|[Cc]l[ií]nica|[Pp]osta",
     "Establecimiento Educacional": r"[Ll]iceo|[Cc]olegio|[Ee]scuela|[Jj]ard[ií]n [Ii]nfantil|[Uu]niversidad|[Ii]nstituto",
@@ -48,7 +63,7 @@ Lampa|Tiltil|San Bernardo|Buin|Calera de Tango|Paine|Melipilla|Curacaví|Talagan
 AMBIGUAS = set(
     "Florida|Laja|Nacimiento|Caldera|Constitución|Molina|Parral|Victoria|Castro|Independencia|Providencia|Colina|"
     "Coronel|Linares|Salamanca|La Granja|La Reina|El Bosque|La Unión|Los Andes|Los Lagos|Los Ángeles|"
-    "Estación Central|Recoleta|El Monte|Santa Cruz|La Cisterna|Freire|Negrete|Los Álamos|Bulnes|San Antonio".split("|")
+    "Estación Central|Recoleta|El Monte|Santa Cruz|La Cisterna|Freire|Negrete|Los Álamos|Bulnes|San Antonio|Tomé".split("|")
 )
 
 
@@ -120,6 +135,7 @@ def detectar(texto: str) -> list[Hallazgo]:
         for m in re.finditer(rf"\b(?:{clase})\s+(?:(?:de|del|la|las|los)\s+){{0,2}}{NOMBRE_PROPIO}", texto):
             h.append((*m.span(), "institucion", "alias", categoria))
     h += [(*m.span(1), "nombre", "alias", "Persona") for m in NOMBRE.finditer(texto)]
+    h += [(*m.span(1), "ocupacion", "generalizar", "[trabajo]") for m in OCUPACION.finditer(texto)]
     for patron in (_claras, _ambiguas):
         h += [(*m.span(), "comuna", "alias", "Comuna") for m in patron.finditer(texto)]
     return h

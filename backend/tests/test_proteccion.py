@@ -207,3 +207,42 @@ def test_gliner_sin_paquete_instalado_lo_dice(monkeypatch):
     pii._cargar.cache_clear()
     with pytest.raises(pii.PiiNoDisponible, match="falta instalar"):
         pii._cargar("cualquiera")
+
+
+# --- Ocupaciones: regla fija, sin depender de que el modelo acierte (caso real: «inspectora» se escapaba). ---
+
+@pytest.mark.parametrize("texto,queda", [
+    ("soy inspectora en el Liceo Los Aromos", "soy [trabajo] en el Establecimiento Educacional A"),
+    ("Soy enfermero y tengo fiebre", "[trabajo]".join(["Soy ", " y tengo fiebre"])),
+    ("trabajo como técnica en enfermería hace años", "trabajo como [trabajo] hace años"),
+    ("me desempeño como profesor de matemáticas", "me desempeño como [trabajo] de matemáticas"),
+    ("soy una médica joven", "soy una [trabajo] joven"),
+])
+def test_ocupaciones_en_primera_persona(texto, queda):
+    assert proteger(texto) == queda
+
+
+@pytest.mark.parametrize("texto", [
+    "soy diabética y tomo metformina 850 mg",
+    "soy hipertensa, presión 140/90",
+    "mi hijo es profesor y mi marido ingeniero",
+    "el médico me dijo que tome levotiroxina",
+    "trabajo de lunes a viernes y tengo dolor de espalda",
+    "soy alérgica a la penicilina",
+])
+def test_ocupaciones_no_toca_lo_que_no_es_una_ocupacion_propia(texto):
+    assert proteger(texto) == texto
+
+
+def test_mensaje_del_ejemplo_ya_no_deja_escapar_la_ocupacion():
+    t = proteger(MENSAJE)
+    assert "inspectora" not in t and "TSH 9.4" in t and "levotiroxina 50 mg" in t
+
+
+@pytest.mark.parametrize("texto,queda", [
+    ("el doctor quiere que tome levotiroxina en ayunas", "el doctor quiere que tome levotiroxina en ayunas"),
+    ("ojalá que tome la pastilla a tiempo", "ojalá que tome la pastilla a tiempo"),
+    ("vivo en Tomé", "vivo en Comuna A"),
+])
+def test_tome_el_verbo_no_es_la_comuna_tome(texto, queda):
+    assert proteger(texto) == queda
