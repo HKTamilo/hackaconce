@@ -46,19 +46,30 @@ type Props = {
   onFragmento: (i: number, cambio: Partial<FragmentoEditable>) => void;
   onRevisar: () => void;
   onConectar: () => void;
+  onCopiado: () => void;
   onEnviar: (modo: "protegido" | "local" | "original") => void;
   onVolver: () => void;
 };
+
+/** Pagina de chat de cada IA. El texto viaja por el portapapeles, no por la URL (las URLs quedan en el historial). */
+const PAGINA: Record<string, string> = { claude: "https://claude.ai/new", gemini: "https://gemini.google.com/app", gpt: "https://chatgpt.com/" };
 
 export function Revision(p: Props) {
   const [copiado, setCopiado] = useState<"si" | "error" | null>(null);
   const partes = partir(p.texto, p.fragmentos);
   const nombre = p.proveedor?.nombre ?? "la IA";
-  const enviar = (modo: "protegido" | "original") => (p.puedeEnviar ? p.onEnviar(modo) : p.onConectar());
+
+  /** Abre la pestaña en el mismo clic (si no, el navegador la bloquea) y deja el texto protegido copiado para pegar. */
+  async function copiarYAbrir() {
+    const url = p.proveedor && PAGINA[p.proveedor.id];
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+    await copiar();
+  }
 
   async function copiar() {
     const ok = await navigator.clipboard.writeText(p.protegido).then(() => true, () => false);
     setCopiado(ok ? "si" : "error");
+    if (ok) p.onCopiado();
     setTimeout(() => setCopiado(null), 2500);
   }
 
@@ -124,9 +135,9 @@ export function Revision(p: Props) {
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <button disabled={p.ocupado} onClick={() => enviar("protegido")}
+          <button disabled={p.ocupado} onClick={() => void copiarYAbrir()}
             className="rounded-xl bg-accion px-4 py-3 font-semibold text-white hover:bg-poleron">
-            {p.puedeEnviar ? `Enviar protegido a ${nombre}` : `Conectar ${nombre} para enviar`}
+            {copiado === "si" ? `Copiado: pégalo en ${nombre}` : copiado === "error" ? "No se pudo copiar" : `Copiar y abrir ${nombre}`}
           </button>
           <button disabled={p.ocupado || !p.localDisponible} onClick={() => p.onEnviar("local")}
             className="rounded-xl border-2 border-accion px-4 py-3 font-semibold text-accion hover:bg-luz-clara">
@@ -142,9 +153,6 @@ export function Revision(p: Props) {
           <button disabled={p.ocupado} onClick={p.onVolver} className="font-medium underline">Editar mensaje</button>
           <button onClick={() => void copiar()} className="font-medium underline">
             {copiado === "si" ? "Copiado" : copiado === "error" ? "No se pudo copiar" : "Copiar texto protegido"}
-          </button>
-          <button disabled={p.ocupado} onClick={() => enviar("original")} className="text-suave underline sm:ml-auto">
-            Enviar original sin proteger
           </button>
         </div>
       </div>

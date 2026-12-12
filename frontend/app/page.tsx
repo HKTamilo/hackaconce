@@ -5,7 +5,7 @@ import { api, type Estado, type Perfil, type ProveedorId } from "@/lib/api";
 import { Conexion } from "./Conexion";
 import { Conversacion, type Inicio } from "./Conversacion";
 
-type Chat = { id: number; titulo: string | null; inicio?: Inicio };
+type Chat = { id: number; titulo: string | null; inicio?: Inicio; usado?: boolean };
 
 function Punto({ activo }: { activo: boolean }) {
   return <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${activo ? "bg-luz" : "border-2 border-niebla/60"}`} />;
@@ -59,7 +59,7 @@ export default function Pagina() {
 
   function nuevo() {
     setMenu(false);
-    const libre = chats.find((c) => c.titulo === null && !c.inicio);
+    const libre = chats.find((c) => c.titulo === null && !c.inicio && !c.usado);
     if (libre) setActivo(libre.id);
     else agregar();
   }
@@ -89,7 +89,7 @@ export default function Pagina() {
                 <button aria-current={c.id === activo} onClick={() => { setActivo(c.id); setMenu(false); }} className="min-w-0 flex-1 truncate px-3 py-2.5 text-left text-base">
                   {c.titulo ?? (c.inicio ? "Hilo limpio sin enviar" : "Chat sin enviar")}
                 </button>
-                {(c.titulo !== null || c.inicio) && (
+                {(c.titulo !== null || c.inicio || c.usado) && (
                   <button onClick={() => borrar(c.id)} aria-label={`Borrar chat: ${c.titulo?.slice(0, 40) ?? "hilo limpio"}`} className="px-3 py-2.5 text-sm underline md:opacity-0 md:focus:opacity-100 md:group-hover:opacity-100">Borrar</button>
                 )}
               </li>
@@ -119,6 +119,7 @@ export default function Pagina() {
       <main className={`${menu ? "hidden md:block" : ""} min-h-0 min-w-0 flex-1`}>
         {chats.map((c) => (
           <Conversacion key={c.id} visible={c.id === activo} inicio={c.inicio} onAislar={agregar} estado={estado} perfiles={perfiles} onConectar={setConexion}
+            onUso={(usado) => setChats((l) => (l.some((x) => x.id === c.id && Boolean(x.usado) !== usado) ? l.map((x) => (x.id === c.id ? { ...x, usado } : x)) : l))}
             onTitulo={(titulo) => setChats((l) => l.map((x) => (x.id === c.id ? { ...x, titulo } : x)))} />
         ))}
       </main>

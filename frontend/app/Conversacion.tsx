@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { api, type Analisis, type Deduccion, type Estado, type Mensaje, type Perfil, type ProveedorId, type Tipo } from "@/lib/api";
-import { proteger, rehidratar, type FragmentoEditable } from "@/lib/camuflaje";
+import { proteger, type FragmentoEditable } from "@/lib/camuflaje";
 import { reaccionar } from "@/lib/reaccion";
 import { seJuntaron, sumar, type Pista } from "@/lib/termometro";
 import { Mascota } from "./Mascota";
@@ -23,6 +23,7 @@ type Props = {
   perfiles: Perfil[];
   onConectar: (p: ProveedorId) => void;
   onTitulo: (titulo: string) => void;
+  onUso: (usado: boolean) => void;
   onAislar: (inicio: Inicio) => void;
 };
 
@@ -31,7 +32,7 @@ const INTRO_LIMPIO = "Revisa el resumen y corrígelo. Si la edad importa para tu
 const GLOBO = "entra w-fit rounded-2xl rounded-br-md border-2 border-poleron bg-white px-4 py-2.5 font-medium text-poleron";
 
 /** Un chat. Todo vive en memoria: al borrarlo o cerrar la pagina, desaparece. */
-export function Conversacion({ visible, inicio, estado, perfiles, onConectar, onTitulo, onAislar }: Props) {
+export function Conversacion({ visible, inicio, estado, perfiles, onConectar, onTitulo, onUso, onAislar }: Props) {
   const [borrador, setBorrador] = useState(inicio?.texto ?? "");
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [alias, setAlias] = useState<Record<string, string>>({});
@@ -82,7 +83,11 @@ export function Conversacion({ visible, inicio, estado, perfiles, onConectar, on
     };
   }, [borrador]);
 
+  // Avisa a la lista si este chat ya tiene algo escrito, para que «Nuevo chat» no vuelva a este mismo.
   const hayRevision = rev !== null;
+  const conContenido = borrador.trim() !== "" || hayRevision || turnos.length > 0;
+  useEffect(() => { onUso(conContenido); }, [conContenido, onUso]);
+
   useEffect(() => {
     if (!visible || (turnos.length === 0 && !hayRevision)) return;
     if (hayRevision) fin.current?.scrollIntoView({ block: "start" });
@@ -133,15 +138,15 @@ export function Conversacion({ visible, inicio, estado, perfiles, onConectar, on
     setRevisando(false);
     setError(null);
     setOcupado(local ? "Respondiendo en este computador…" : `Esperando a ${proveedor?.nombre ?? "la IA"}…`);
-    const enviado = modo === "protegido" ? protegido : rev.texto;
+    const enviado = modo === "original" ? rev.texto : protegido; // la IA local también recibe el texto protegido
     const previos: Mensaje[] = (local ? turnos : enLaNube).flatMap((t) => [
-      { role: "user", content: local ? t.original : t.enviado },
+      { role: "user", content: t.enviado },
       { role: "assistant", content: t.respuesta },
     ]);
     try {
       const r = await api.chat(local ? "local" : id, [...previos, { role: "user", content: enviado }]);
       if (n !== edicion.current) return;
-      if (modo === "protegido") {
+      if (modo !== "original") {
         const nuevos = rev.fragmentos.filter((f) => f.activo && f.accion === "alias" && f.reemplazo.trim());
         setAlias((a) => ({ ...a, ...Object.fromEntries(nuevos.map((f) => [f.texto, f.reemplazo])) }));
       }
@@ -198,12 +203,11 @@ export function Conversacion({ visible, inicio, estado, perfiles, onConectar, on
 
         {turnos.map((t, i) => (
           <article key={i} className="mb-6 space-y-3">
-            <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-poleron px-4 py-3 text-white">{t.original}</div>
+            <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-poleron px-4 py-3 text-white">{t.enviado}</div>
             <div className="max-w-[92%] rounded-2xl rounded-bl-md border border-linea bg-white px-5 py-4">
               <p className="text-sm font-medium text-suave">{t.quien}</p>
               <p className="mt-1 whitespace-pre-wrap break-words">
-                {rehidratar(t.respuesta, t.modo === "local" ? {} : alias).map((x, j) =>
-                  x.real ? <mark key={j} title="Dato repuesto solo en tu pantalla" className="rounded bg-luz/45 px-1 text-tinta">{x.texto}</mark> : x.texto)}
+                {t.respuesta}
               </p>
               <p className="mt-3 border-t border-linea pt-3 text-sm">Una IA puede equivocarse y no reemplaza a tu equipo de salud.</p>
               <details className="mt-1 text-sm text-suave">
@@ -237,6 +241,7 @@ export function Conversacion({ visible, inicio, estado, perfiles, onConectar, on
             puedeEnviar={Boolean(estado?.simulado || proveedor?.conectado)} localDisponible={Boolean(estado?.local.disponible)}
             ocupado={ocupado !== null} revisando={revisando} onFragmento={cambiarFragmento}
             onRevisar={() => void revisarProtegido(protegido, ++edicion.current)} onConectar={() => onConectar(id)}
+            onCopiado={() => { if (turnos.length === 0) onTitulo(protegido); }}
             onEnviar={(m) => void enviar(m)} onVolver={() => { edicion.current++; setRevisando(false); setRev(null); }} />
         )}
 
