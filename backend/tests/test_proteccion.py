@@ -1,9 +1,10 @@
 import asyncio
+import sys
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import analisis, local, nube
+from app import analisis, local, nube, pii
 from app.main import app
 from app.modelos import Turno
 
@@ -137,3 +138,72 @@ def test_desconectar_tambien_ignora_la_clave_del_env(api, monkeypatch):
 
 def test_rechaza_otros_hosts(api):
     assert api.get("/api/estado", headers={"host": "sitio-malo.com"}).status_code == 400
+
+
+# --- Detector GLiNER2 (opcional). Estas pruebas no descargan ni cargan el modelo real. ---
+
+def test_gliner_interpreta_las_dos_formas_de_salida():
+    salida = {"entities": {
+        "person": ["Ana Pérez", {"text": "ana pérez", "start": 0, "end": 9, "confidence": 0.9}],
+        "city": [{"text": "Coronel"}], "job_title": [], "otra_cosa": ["x"],
+    }}
+    assert pii.interpretar(salida) == [
+        {"texto": "Ana Pérez", "tipo": "nombre"}, {"texto": "Coronel", "tipo": "comuna"},
+    ]
+    assert pii.interpretar(None) == pii.interpretar({"entities": 3}) == []
+
+
+def test_gliner_suma_trozos_pero_no_toca_lo_clinico(monkeypatch):
+    monkeypatch.setenv("USAR_GLINER", "1")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:9")
+
+    async def falso(_):
+        return [{"texto": "Marta Rojas", "tipo": "nombre"}, {"texto": "TSH 9.4", "tipo": "nombre"}]
+    monkeypatch.setattr(pii, "fragmentos", falso)
+    texto = "Mi tía Marta Rojas me dijo que mi TSH 9.4 está alto"
+    r = asyncio.run(analisis.analizar(texto, [], {}))
+    assert r.motor == "reglas+gliner"
+    assert {f.texto for f in r.fragmentos} == {"Marta Rojas"}
+
+
+def test_gliner_apagado_por_defecto(monkeypatch):
+    monkeypatch.delenv("USAR_GLINER", raising=False)
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:9")
+
+    async def no_debe_llamarse(_):
+        raise AssertionError("GLiNER2 corrió sin estar activado")
+    monkeypatch.setattr(pii, "fragmentos", no_debe_llamarse)
+    assert asyncio.run(analisis.analizar(MENSAJE, [], {})).motor == "solo_reglas"
+
+
+def test_gliner_que_falla_no_rompe_y_se_declara(monkeypatch):
+    monkeypatch.setenv("USAR_GLINER", "1")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:9")
+
+    async def roto(_):
+        raise pii.PiiNoDisponible("falta instalar gliner2")
+    monkeypatch.setattr(pii, "fragmentos", roto)
+    r = asyncio.run(analisis.analizar(MENSAJE, [], {}))
+    assert r.motor == "solo_reglas" and "GLiNER2" in r.detalle_motor and r.fragmentos
+
+
+def test_gliner_y_qwen_juntos(monkeypatch):
+    monkeypatch.setenv("USAR_GLINER", "1")
+
+    async def falso(_):
+        return [{"texto": "Marta Rojas", "tipo": "nombre"}]
+
+    async def qwen(*_):
+        return {"fragmentos": [{"texto": "inspectora", "tipo": "ocupacion"}], "deducciones": []}
+    monkeypatch.setattr(pii, "fragmentos", falso)
+    monkeypatch.setattr(local, "json_estructurado", qwen)
+    r = asyncio.run(analisis.analizar("Marta Rojas, inspectora de colegio", [], {}))
+    assert r.motor == "reglas+gliner+modelo"
+    assert {f.texto for f in r.fragmentos} >= {"Marta Rojas", "inspectora"}
+
+
+def test_gliner_sin_paquete_instalado_lo_dice(monkeypatch):
+    monkeypatch.setitem(sys.modules, "gliner2", None)  # simula que no esta instalado
+    pii._cargar.cache_clear()
+    with pytest.raises(pii.PiiNoDisponible, match="falta instalar"):
+        pii._cargar("cualquiera")

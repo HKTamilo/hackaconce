@@ -3,7 +3,7 @@ import type { Fragmento } from "./camuflaje";
 const BASE = "http://127.0.0.1:8000";
 
 export type Deduccion = { atributo: string; valor: string; pistas: string[]; confianza: "baja" | "media" | "alta" };
-export type Motor = "reglas+modelo" | "solo_reglas";
+export type Motor = "reglas+gliner+modelo" | "reglas+gliner" | "reglas+modelo" | "solo_reglas";
 export type Analisis = { fragmentos: Fragmento[]; deducciones: Deduccion[]; motor: Motor; detalle_motor: string };
 export type Perfil = { nombre: string; fuente: string; mensaje: string };
 export type Mensaje = { role: "user" | "assistant"; content: string };
