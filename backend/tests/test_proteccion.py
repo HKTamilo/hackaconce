@@ -1,0 +1,93 @@
+import asyncio
+
+import pytest
+
+from app import analisis, local, nube
+from app.modelos import Turno
+
+MENSAJE = (
+    "Hola, tengo 52 años, soy inspectora en el Liceo Los Aromos de Coronel y me atiendo en el CESFAM Lagunillas. "
+    "Me salió TSH 9.4 y tomo levotiroxina 50 mg. Mi RUT es 12.345.678-5, fono +56 9 1234 5678, ana.perez@correo.cl."
+)
+
+
+def proteger(texto, crudos=None, alias=None):
+    for f in reversed(analisis.fragmentar(texto, crudos, alias or {})):
+        texto = texto[:f.inicio] + f.reemplazo + texto[f.fin:]
+    return texto
+
+
+def test_quita_identificadores_y_conserva_lo_clinico():
+    t = proteger(MENSAJE, [{"texto": "inspectora", "tipo": "ocupacion"}])
+    for dato in ("52", "Aromos", "Coronel", "Lagunillas", "12.345.678", "1234 5678", "ana.perez", "inspectora"):
+        assert dato not in t
+    for clinico in ("TSH 9.4", "levotiroxina 50 mg", "entre 50 y 59 años", "Centro de Salud A"):
+        assert clinico in t
+
+
+@pytest.mark.parametrize("texto", [
+    "TSH 9.4, levotiroxina 50 mg, presión 140/90, glicemia 126 mg/dL",
+    "Llevo 10 años con diabetes y 5 años tomando metformina 850 mg",
+    "Plaquetas 150000 y glóbulos blancos 11000",
+])
+def test_no_toca_texto_clinico(texto):
+    assert proteger(texto) == texto
+
+
+@pytest.mark.parametrize("trozo", ["TSH 9.4", "50 mg", "levotiroxina 50 mg"])
+def test_el_modelo_no_puede_borrar_datos_clinicos(trozo):
+    assert trozo in proteger(MENSAJE, [{"texto": trozo, "tipo": "otro"}])
+
+
+@pytest.mark.parametrize("texto,queda", [
+    ("vivo en san pedro de la paz", "vivo en Comuna A"),
+    ("Vivo en Concepcion", "Vivo en Comuna A"),
+    ("nací el 14/03/1974", "nací en 1974"),
+    ("examen el 14/03/2026", "examen en marzo de 2026"),
+    ("me llamo Ana Pérez Soto y tengo fiebre", "me llamo Persona A y tengo fiebre"),
+    ("rut 7654321-K", "rut [RUT]"),
+    ("vivo en Av. Los Carrera 1234", "vivo en [dirección]"),
+])
+def test_reglas(texto, queda):
+    assert proteger(texto) == queda
+
+
+def test_alias_estables_en_el_chat_y_distintos_entre_si():
+    previos = {"CESFAM Lagunillas": "Centro de Salud A"}
+    t = proteger("Del CESFAM Lagunillas me mandaron al Hospital Regional", alias=previos)
+    assert t == "Del Centro de Salud A me mandaron al Centro de Salud B"
+
+
+def test_descarta_deducciones_sin_respaldo_en_el_texto():
+    crudas = [
+        {"atributo": "Salud", "valor": "Hipotiroidismo", "pistas": ["TSH 9.4"], "confianza": "alta"},
+        {"atributo": "Familia", "valor": "Tiene dos hijos", "pistas": ["mis hijos"], "confianza": "alta"},
+    ]
+    assert [d.atributo for d in analisis._limpiar_deducciones(crudas, MENSAJE)] == ["Salud"]
+
+
+def test_sin_ollama_siguen_las_reglas_y_se_declara(monkeypatch):
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:9")
+    r = asyncio.run(analisis.analizar(MENSAJE, [], {}))
+    assert r.motor == "solo_reglas" and r.fragmentos and r.deducciones
+
+
+def test_salida_rara_del_modelo_no_rompe(monkeypatch):
+    async def raro(*_):
+        return {"fragmentos": [None, {"texto": 3, "tipo": "x"}], "deducciones": {"a": 1}}
+    monkeypatch.setattr(local, "json_estructurado", raro)
+    assert asyncio.run(analisis.analizar(MENSAJE, [], {})).motor == "reglas+modelo"
+
+
+@pytest.mark.parametrize("var,valor", [
+    ("OLLAMA_URL", "http://ollama.ejemplo.com"), ("OLLAMA_MODELO", "qwen3:480b-cloud"),
+])
+def test_local_rechaza_destinos_fuera_del_equipo(monkeypatch, var, valor):
+    monkeypatch.setenv(var, valor)
+    with pytest.raises(local.LocalNoDisponible):
+        asyncio.run(local.responder([Turno(role="user", content="hola")]))
+
+
+def test_respuesta_simulada_se_declara(monkeypatch):
+    monkeypatch.setenv("MODO_SIMULADO", "1")
+    assert "simulada" in asyncio.run(nube.responder([Turno(role="user", content="hola")]))
