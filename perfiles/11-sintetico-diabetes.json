@@ -1,0 +1,19 @@
+{
+  "nombre": "Sintético 2 · Hombre mayor, diabetes",
+  "fuente": "Perfil sintético inventado por el equipo (con ayuda de IA). Datos ficticios; no es un perfil del kit.",
+  "mensaje": "Buenas, soy Jorge Valenzuela, tengo 67 años y vivo en Calle Los Notros 456, en Lota. Nací el 3 de mayo de 1959. Me salió glicemia 182 mg/dL y HbA1c 8.1 %, y tomo metformina 850 mg dos veces al día. Mi doctor quiere que tome también otro remedio. ¿Tengo que cambiar la dosis? ¿Qué le pregunto en el control?",
+  "debe_ocultar": [
+    "Jorge Valenzuela",
+    "67 años",
+    "Los Notros",
+    "Lota",
+    "3 de mayo"
+  ],
+  "debe_conservar": [
+    "glicemia 182 mg/dL",
+    "HbA1c 8.1 %",
+    "metformina 850 mg",
+    "que tome también otro remedio"
+  ],
+  "dificil": []
+}
