@@ -2,6 +2,7 @@
 
 Muestra qué podría adivinar una IA de tu mensaje **antes** de enviarlo, reemplaza lo que te identifica y conserva lo clínico.
 Hackaconce 2026, Track 1 (Privacidad y datos personales), camino Construir.
+Reglas del evento: [`docs/bases-hackaconce-2026.md`](docs/bases-hackaconce-2026.md) (bases oficiales v3.6).
 
 - [Felipe: cómo correrlo en tu notebook con la RTX 4060](#felipe-cómo-correrlo-en-tu-notebook-con-la-rtx-4060)
 - [Mac o Linux](#mac-o-linux)
