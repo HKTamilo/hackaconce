@@ -1,22 +1,26 @@
 @import "tailwindcss";
 
+/* Colores tomados de la mascota: el poleron, la luz de la cara y el visor. */
 @theme {
-  --color-fondo: #f5f8f7;
-  --color-tinta: #12302d;
-  --color-suave: #4f6663;
-  --color-linea: #d5e0dd;
-  --color-bosque: #0f2f2c;
-  --color-bosque-claro: #1d4541;
-  --color-niebla: #cfe1dd;
-  --color-seguro: #0b6b5d;
-  --color-menta: #c9ecdf;
-  --color-menta-claro: #e8f6f1;
-  --color-marcador: #ffe08f;
-  --color-marcador-claro: #fff6dc;
-  --color-ocre: #7a4b00;
-  --color-alerta: #9a3412;
-  --color-alerta-claro: #fdeee2;
+  --color-fondo: #eaeffb;
+  --color-tinta: #10143a;
+  --color-suave: #4d5480;
+  --color-linea: #cdd6ef;
+  --color-poleron: #151c86;
+  --color-poleron-claro: #2932a8;
+  --color-niebla: #cdd5fb;
+  --color-accion: #2531c9;
+  --color-luz: #5fe3f2;
+  --color-luz-clara: #dcf7fb;
+  --color-oculto: #0b5566;
+  --color-visor: #080a1c;
+  --color-marcador: #ffdc66;
+  --color-marcador-claro: #fff5d6;
+  --color-ocre: #6b4400;
+  --color-alerta: #9a2a12;
+  --color-alerta-claro: #fde9e3;
   --font-sans: "Figtree Variable", system-ui, "Segoe UI", sans-serif;
+  --font-titulo: "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
 }
 
 :root { color-scheme: light; }
@@ -28,12 +32,12 @@ body {
   line-height: 1.5;
 }
 
-h1, h2, h3 { text-wrap: balance; }
+h1, h2, h3 { text-wrap: balance; font-family: var(--font-titulo); }
 button, summary { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.5; }
-:focus-visible { outline: 3px solid #2fa58f; outline-offset: 2px; }
+@layer base { :focus-visible { outline: 3px solid var(--color-luz); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-poleron); } }
 
-dialog::backdrop { background: rgb(15 47 44 / 0.55); }
+dialog::backdrop { background: rgb(8 10 28 / 0.6); }
 
 @media (prefers-reduced-motion: no-preference) {
   .entra { animation: entra 0.28s ease-out; }

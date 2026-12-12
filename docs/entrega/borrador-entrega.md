@@ -13,6 +13,7 @@ Chat Seguro muestra, antes de enviar un mensaje a una IA, qué podría adivinar 
 | Herramienta | Para qué se usó |
 |---|---|
 | Claude Code | Escribir y revisar el código, la guía de instalación y estos documentos. |
+| Meshy AI | Generar el modelo 3D de la mascota. |
 | Qwen 2.5 (7B, vía Ollama, local) | Dentro del producto: señalar fragmentos identificables, deducir pistas y responder sin internet. Nada sale del computador. |
 | GLiNER2 Privacy Filter PII Multilingual (Fastino, Apache-2.0, local, opcional) | Dentro del producto: detectar nombres, organizaciones, ciudades y cargos. `[Indicar si quedó activado en la demo]` |
 | Claude Haiku 5.5, Gemini 3.8 Flash o GPT-6 Luna | Dentro del producto: responden la consulta ya protegida, según cuál elija la persona. `[Indicar cuál se usó en la demo]` |
@@ -54,6 +55,7 @@ Ver la lámina siguiente.
 5. **Medimos poco.** Primera prueba real, perfil «Ejemplo propio» (Qwen 2.5 7B, 100 % en la GPU): de 5 identificadores, protegió 4 (edad, institución, centro de salud y RUT) y conservó TSH y la dosis. **Se le escapó «inspectora»**: Qwen no la marcó. Lo corregimos con una regla fija para ocupaciones frecuentes, que nunca estará completa. `[Resultados de los 3 perfiles del kit y tiempo por mensaje: completar]`
 6. **El espejo también se equivoca.** Con «entre 50 y 59 años» dedujo «adulta mayor» (en Chile son 60 o más) y, de «Liceo», «educadora» en vez de inspectora. Son conclusiones de un modelo de 7B: orientan, no son un veredicto.
 7. **GLiNER2 no está validado en español chileno.** Su informe reconoce que marca de más los nombres, y no se probó con RUT ni comunas chilenas. `[Completar tras probar]`
+8. **Aislar un hilo no borra el anterior.** La IA conserva lo que ya recibió, y la empresa podría relacionar ambos chats porque vienen de la misma cuenta. El resumen también puede omitir algo importante, por eso la persona lo revisa antes de enviarlo.
 
 ## 5. Guion de 3 minutos (sugerido)
 

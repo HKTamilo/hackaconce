@@ -3,6 +3,8 @@ import type { Fragmento } from "./camuflaje";
 const BASE = "http://127.0.0.1:8000";
 
 export type Deduccion = { atributo: string; valor: string; pistas: string[]; confianza: "baja" | "media" | "alta" };
+export type Tipo =
+  | "rut" | "telefono" | "correo" | "direccion" | "fecha" | "nombre" | "comuna" | "institucion" | "ocupacion" | "edad" | "otro";
 export type Motor = "reglas+gliner+modelo" | "reglas+gliner" | "reglas+modelo" | "solo_reglas";
 export type Analisis = { fragmentos: Fragmento[]; deducciones: Deduccion[]; motor: Motor; detalle_motor: string };
 export type Perfil = { nombre: string; fuente: string; mensaje: string };
@@ -38,9 +40,12 @@ export const api = {
   conectar: (p: ProveedorId, clave: string) => pedir<void>(`/api/conexion/${p}`, { clave }),
   desconectar: (p: ProveedorId) => pedir<void>(`/api/conexion/${p}`, undefined, "DELETE"),
   perfiles: () => pedir<Perfil[]>("/api/perfiles"),
+  detectar: (texto: string) => pedir<Tipo[]>("/api/detectar", { texto }),
   analizar: (texto: string, enviados: string[], alias: Record<string, string>) =>
     pedir<Analisis>("/api/analizar", { texto, enviados, alias }),
   espejo: (texto: string, enviados: string[]) =>
     pedir<{ deducciones: Deduccion[]; motor: Motor }>("/api/espejo", { texto, enviados }),
+  resumen: (textos: string[], pistas: string[]) =>
+    pedir<{ texto: string; con_modelo: boolean }>("/api/resumen", { textos, pistas }),
   chat: (destino: ProveedorId | "local", mensajes: Mensaje[]) => pedir<Respuesta>("/api/chat", { destino, mensajes }),
 };

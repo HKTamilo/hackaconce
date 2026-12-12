@@ -45,9 +45,24 @@ class Analisis(BaseModel):
     detalle_motor: str
 
 
+class PedidoDetectar(BaseModel):
+    texto: str = Field(min_length=1, max_length=8000)
+
+
 class PedidoEspejo(BaseModel):
     texto: str = Field(min_length=1, max_length=8000)
     enviados: list[str] = []
+
+
+class PedidoResumen(BaseModel):
+    # Los textos ya protegidos del chat, y lo que no debe pasar al hilo nuevo.
+    textos: list[str] = Field(min_length=1, max_length=60)
+    pistas: list[str] = []
+
+
+class Resumen(BaseModel):
+    texto: str
+    con_modelo: bool
 
 
 class Espejo(BaseModel):

@@ -90,6 +90,7 @@ git push
 ```
 
 Haz `git pull` antes de empezar y avisa en qué archivo trabajas, para no pisarnos.
+Si el pull cambió `frontend/package.json`, corre `npm install` en `frontend` antes de encender la página.
 
 ### Si algo falla
 
@@ -201,7 +202,27 @@ quedar), `debe_conservar` (clínicos, deben quedar iguales) y `dificil` (parte d
 6. `backend/app/nube.py`: único archivo que envía texto a internet (Claude, Gemini o ChatGPT).
 7. `frontend/lib/camuflaje.ts`: arma el texto protegido y repone los datos reales solo en la pantalla.
 
-Las pantallas están en `frontend/app/`: `page.tsx` (lista de chats), `Conversacion.tsx`, `Revision.tsx` (el espejo) y `Conexion.tsx`.
+### Termómetro del chat e hilo limpio
+
+Una pista suelta parece inofensiva; varias juntas pueden apuntar a una persona. La app revisa cada mensaje junto con lo que **ya salió** en ese chat:
+
+- **Termómetro** (`frontend/lib/termometro.ts`): muestra qué pistas ya pudo juntar la IA externa y en qué mensaje salió cada una. Avisa al reunir tres
+  distintas, o de inmediato si salió algo que identifica por sí solo, como un RUT. Cuenta pistas del chat: no pone nota ni clasifica a nadie. Lo de salud no se cuenta.
+- **Aislar en hilo limpio** (`backend/app/resumen.py`): arma un resumen solo con lo médico y lo deja escrito en un chat nuevo. No envía nada: la persona lo
+  revisa y edita primero. Los trozos se copian tal cual, así que no puede cambiar una dosis. Funciona con reglas; Qwen solo suma síntomas que las reglas no conocen.
+
+Para probarlo, envía estos mensajes uno por uno en el mismo chat, con «Enviar original sin proteger»:
+
+1. `Hola, vivo en Coronel y me siento cansada hace dos semanas.`
+2. `Soy inspectora y tomo levotiroxina 50 mg. Me salió TSH 9.4.`
+3. `Tengo 52 años, ¿es grave?` (al enviarlo salta el aviso; con Qwen puede saltar antes, al revisarlo)
+
+Con los datos protegidos el termómetro sube mucho menos: esa es la idea.
+
+Las pantallas están en `frontend/app/`: `page.tsx` (lista de chats), `Conversacion.tsx`, `Revision.tsx` (el espejo), `Termometro.tsx`, `Conexion.tsx` y
+`Mascota.tsx` (el gato). Mientras escribes, `/api/detectar` busca datos personales solo con reglas, en este equipo, y el gato avisa.
+Qué cara pone y qué dice se decide en `frontend/lib/reaccion.ts`; las caras se dibujan en `frontend/lib/cara.ts`. La escena 3D está en `frontend/lib/gato.ts` y sus archivos en `frontend/public/`: nada se pide a internet.
+Si el equipo no puede mostrar 3D, o tiene activado «reducir movimiento», queda una imagen fija.
 
 ## Quién accede a los datos
 
@@ -215,6 +236,8 @@ Las pantallas están en `frontend/app/`: `page.tsx` (lista de chats), `Conversac
 - Es seudonimización, no anonimización: una enfermedad rara o una combinación inusual puede seguir identificando.
 - Un modelo local pequeño deduce menos que uno grande: que no encuentre pistas no significa que no existan.
 - La lista de comunas no está completa, y sin Ollama solo actúan las reglas (la interfaz lo avisa).
+- Aislar un hilo no borra lo que la IA ya recibió en el chat anterior, y la empresa podría relacionar ambos chats porque vienen de la misma cuenta.
+- El resumen del hilo limpio puede dejar fuera algo importante, como la edad o un síntoma: por eso hay que revisarlo.
 - Necesita un computador con buena tarjeta de video: hoy no llega a quien solo tiene un celular.
 
 ## Pruebas
@@ -224,6 +247,7 @@ En `backend/`: `.venv/bin/python -m pytest -q` (Windows: `.venv\Scripts\python -
 ## Declaración de uso de IA
 
 - **Claude Code:** revisión del plan, escritura de este código y de esta guía.
+- **Meshy AI:** modelo 3D de la mascota.
 - **Claude Haiku 5.5, Gemini 3.8 Flash o GPT-6 Luna:** responden la consulta protegida, según cuál elija la persona.
 - **Qwen 2.5:** análisis y respuestas locales dentro del producto.
 - **GLiNER2 Privacy Filter PII Multilingual (Fastino, Apache-2.0):** detección local opcional de datos personales.

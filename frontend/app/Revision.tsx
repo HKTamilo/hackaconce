@@ -21,7 +21,7 @@ function Comparacion({ antes, despues, revisando }: { antes: Deduccion[]; despue
             <p className="text-sm sm:text-right">
               {!despues ? <span className="text-suave">{revisando ? "Revisando…" : "Sin revisar"}</span>
                 : queda ? <span className="inline-block rounded-md bg-marcador-claro px-2 py-1 text-ocre">Todavía se nota{queda.valor !== d.valor && `: ${queda.valor}`}</span>
-                : <span className="inline-block rounded-md bg-menta-claro px-2 py-1 font-medium text-seguro">Oculto</span>}
+                : <span className="inline-block rounded-md bg-luz-clara px-2 py-1 font-medium text-oculto">Oculto</span>}
             </p>
           </li>
         );
@@ -63,9 +63,9 @@ export function Revision(p: Props) {
   }
 
   return (
-    <section aria-label="Revisión antes de enviar" className="entra overflow-hidden rounded-2xl border border-linea bg-white">
+    <section aria-label="Revisión antes de enviar" className="entra overflow-hidden rounded-3xl border border-linea bg-white">
       <header className="px-5 pt-5">
-        <h2 className="text-2xl font-bold">Esto se puede adivinar de ti</h2>
+        <h2 className="text-3xl font-bold">Esto se puede adivinar de ti</h2>
         <p className="mt-1 text-sm text-suave">
           Todavía no sale nada de tu computador.{" "}
           {p.motor === "solo_reglas" || p.motor === "reglas+gliner"
@@ -82,13 +82,13 @@ export function Revision(p: Props) {
               : <mark key={k} className={`rounded px-1 py-0.5 text-tinta ${p.fragmentos[x.i].activo ? "bg-marcador" : "bg-transparent underline decoration-dashed"}`}>{x.original}</mark>)}
           </p>
         </div>
-        <div className="border-t border-linea bg-menta-claro p-5 md:border-l md:border-t-0">
-          <h3 className="text-sm font-semibold text-seguro">Lo que saldría hacia {nombre}</h3>
+        <div className="bg-visor p-5 text-niebla">
+          <h3 className="text-sm font-semibold text-luz">Lo que saldría hacia {nombre}</h3>
           <p data-testid="protegido" className="mt-2 whitespace-pre-wrap break-words leading-loose">
             {partes.map((x, k) => x.i === null ? x.saliente
-              : <mark key={k} className={`rounded px-1 py-0.5 text-tinta ${p.fragmentos[x.i].activo ? "bg-menta" : "bg-marcador"}`}>{x.saliente}</mark>)}
+              : <mark key={k} className={`rounded px-1 py-0.5 text-visor ${p.fragmentos[x.i].activo ? "bg-luz" : "bg-marcador"}`}>{x.saliente}</mark>)}
           </p>
-          <p className="mt-3 text-sm text-suave">Tus datos de salud sí van, para que la respuesta te sirva.</p>
+          <p className="mt-3 text-sm text-niebla">Tus datos de salud sí van, para que la respuesta te sirva.</p>
         </div>
       </div>
 
@@ -97,7 +97,7 @@ export function Revision(p: Props) {
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="font-semibold">Pistas encontradas</h3>
             {!p.despues && !p.revisando && (
-              <button onClick={p.onRevisar} className="text-sm font-medium text-seguro underline">Revisar de nuevo</button>
+              <button onClick={p.onRevisar} className="text-sm font-medium text-accion underline">Revisar de nuevo</button>
             )}
           </div>
           <Comparacion antes={p.antes} despues={p.despues} revisando={p.revisando} />
@@ -105,12 +105,12 @@ export function Revision(p: Props) {
 
         {p.fragmentos.length > 0 && (
           <details className="rounded-xl border border-linea">
-            <summary className="px-4 py-3 font-medium">Ajustar los {p.fragmentos.length} cambios</summary>
+            <summary className="px-4 py-3 font-medium">{p.fragmentos.length === 1 ? "Ajustar el cambio" : `Ajustar los ${p.fragmentos.length} cambios`}</summary>
             <ul className="divide-y divide-linea border-t border-linea px-4">
               {p.fragmentos.map((f, i) => (
                 <li key={f.inicio} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-base sm:flex-nowrap">
                   <label className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
-                    <input type="checkbox" checked={f.activo} aria-label={`Proteger ${f.texto}`} className="size-5 shrink-0 accent-seguro"
+                    <input type="checkbox" checked={f.activo} aria-label={`Proteger ${f.texto}`} className="size-5 shrink-0 accent-accion"
                       onChange={(e) => p.onFragmento(i, { activo: e.target.checked })} />
                     <span className="min-w-0 break-words">{f.texto}</span>
                   </label>
@@ -125,11 +125,11 @@ export function Revision(p: Props) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <button disabled={p.ocupado} onClick={() => enviar("protegido")}
-            className="rounded-xl bg-seguro px-4 py-3 font-semibold text-white hover:bg-bosque-claro">
+            className="rounded-xl bg-accion px-4 py-3 font-semibold text-white hover:bg-poleron">
             {p.puedeEnviar ? `Enviar protegido a ${nombre}` : `Conectar ${nombre} para enviar`}
           </button>
           <button disabled={p.ocupado || !p.localDisponible} onClick={() => p.onEnviar("local")}
-            className="rounded-xl border-2 border-seguro px-4 py-3 font-semibold text-seguro hover:bg-menta-claro">
+            className="rounded-xl border-2 border-accion px-4 py-3 font-semibold text-accion hover:bg-luz-clara">
             Responder aquí, sin internet
           </button>
         </div>

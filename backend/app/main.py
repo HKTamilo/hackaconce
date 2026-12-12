@@ -7,10 +7,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analisis, local, nube
+from . import analisis, local, nube, resumen
 from .modelos import (
-    Analisis, Espejo, Estado, EstadoLocal, PedidoAnalisis, PedidoChat, PedidoClave, PedidoEspejo, Proveedor,
-    RespuestaChat,
+    Analisis, Espejo, Estado, EstadoLocal, PedidoAnalisis, PedidoChat, PedidoClave, PedidoDetectar, PedidoEspejo,
+    PedidoResumen, Proveedor, RespuestaChat, Resumen, Tipo,
 )
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -52,6 +52,12 @@ def perfiles() -> list[dict]:
     return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((RAIZ / "perfiles").glob("*.json"))]
 
 
+@app.post("/api/detectar")
+def detectar(p: PedidoDetectar) -> list[Tipo]:
+    """Solo reglas, sin modelo: es instantaneo y sirve para avisar mientras la persona escribe."""
+    return list(dict.fromkeys(f.tipo for f in analisis.fragmentar(p.texto, [], {})))
+
+
 @app.post("/api/analizar")
 async def analizar(p: PedidoAnalisis) -> Analisis:
     return await analisis.analizar(p.texto, p.enviados, p.alias)
@@ -60,6 +66,11 @@ async def analizar(p: PedidoAnalisis) -> Analisis:
 @app.post("/api/espejo")
 async def espejo(p: PedidoEspejo) -> Espejo:
     return await analisis.espejo(p.texto, p.enviados)
+
+
+@app.post("/api/resumen")
+async def resumir(p: PedidoResumen) -> Resumen:
+    return await resumen.armar(p.textos, p.pistas)
 
 
 @app.post("/api/chat")
