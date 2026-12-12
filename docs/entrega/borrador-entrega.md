@@ -51,8 +51,9 @@ Ver la lámina siguiente.
 2. **El modelo local pequeño deduce menos que uno grande.** Que no encuentre pistas no significa que no existan.
 3. **Las reglas no cubren todo.** La lista de comunas no está completa, y sin Ollama solo actúan las reglas (la interfaz lo avisa).
 4. **Los datos de salud sí salen** hacia la IA elegida, porque son necesarios para responder bien. Gemini en su versión gratuita puede usar lo enviado para mejorar sus productos.
-5. **Medimos poco.** `[Resultado real: de N pistas que debía detectar en los 3 perfiles, detectó X y marcó Y de más. Tiempo por mensaje: Z segundos.]` Sin esos números, no podemos afirmar que funciona bien.
-6. **GLiNER2 no está validado en español chileno.** Su informe reconoce que marca de más los nombres, y no se probó con RUT ni comunas chilenas. `[Completar tras probar]`
+5. **Medimos poco.** Primera prueba real, perfil «Ejemplo propio» (Qwen 2.5 7B, 100 % en la GPU): de 5 identificadores, protegió 4 (edad, institución, centro de salud y RUT) y conservó TSH y la dosis. **Se le escapó «inspectora»**: Qwen no la marcó. Lo corregimos con una regla fija para ocupaciones frecuentes, que nunca estará completa. `[Resultados de los 3 perfiles del kit y tiempo por mensaje: completar]`
+6. **El espejo también se equivoca.** Con «entre 50 y 59 años» dedujo «adulta mayor» (en Chile son 60 o más) y, de «Liceo», «educadora» en vez de inspectora. Son conclusiones de un modelo de 7B: orientan, no son un veredicto.
+7. **GLiNER2 no está validado en español chileno.** Su informe reconoce que marca de más los nombres, y no se probó con RUT ni comunas chilenas. `[Completar tras probar]`
 
 ## 5. Guion de 3 minutos (sugerido)
 

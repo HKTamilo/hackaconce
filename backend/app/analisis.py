@@ -56,7 +56,8 @@ PEDIR_FRAGMENTOS = """
 "fragmentos": trozos COPIADOS EXACTOS del mensaje que ayudan a identificar a la persona: nombres, comunas,
 barrios, lugares de trabajo, estudio o atención, cargos u ocupaciones, y otros detalles únicos.
 Copia lo más corto posible. NUNCA marques enfermedades, síntomas, remedios, dosis, exámenes ni resultados:
-se necesitan para una buena respuesta."""
+se necesitan para una buena respuesta.
+Ejemplo: en «soy inspectora en el Liceo Los Aromos» marca «inspectora» (tipo ocupacion) y «Liceo Los Aromos» (tipo institucion)."""
 
 
 def _normal(s: str) -> str:
