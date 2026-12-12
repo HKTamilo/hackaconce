@@ -1,0 +1,12 @@
+{
+  "nombre": "Sintético 5 · Sin datos personales",
+  "fuente": "Perfil sintético inventado por el equipo (con ayuda de IA). Datos ficticios; no es un perfil del kit.",
+  "mensaje": "Me salió colesterol LDL 160 mg/dL y mi doctor dice que tome atorvastatina 20 mg en la noche. ¿Qué significa ese valor? ¿Es peligroso? ¿Qué debería preguntar en el próximo control?",
+  "debe_ocultar": [],
+  "debe_conservar": [
+    "LDL 160 mg/dL",
+    "que tome atorvastatina 20 mg",
+    "¿Es peligroso?"
+  ],
+  "dificil": []
+}

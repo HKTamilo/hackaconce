@@ -20,8 +20,40 @@ FECHA = re.compile(
     rf"\b(?:el )?(?:\d{{1,2}}[/-]\d{{1,2}}[/-]\d{{4}}|\d{{1,2}} de (?:{'|'.join(MESES)}) (?:de |del )?\d{{4}})\b",
     re.IGNORECASE,
 )
-EDAD = re.compile(r"\b(?:(?<=tengo )|(?<=tiene )|(?<=de )|(?<=, )|(?<=\())?(\d{1,3}) años\b(?! (?:de|con|en|como|trabajando|fumando|tomando|atrás))", re.IGNORECASE)
-NOMBRE = re.compile(rf"(?:\b[Mm]e llamo|\b[Mm]i nombre es|\b[Ss]e llama|\b[Ss]oy)\s+({NOMBRE_PROPIO})")
+# Los rangos que escribe rango_edad() no cuentan como una edad escrita tal cual (el espejo vuelve a leer el texto protegido).
+EDAD = re.compile(
+    r"\b(?:(?<=tengo )|(?<=tiene )|(?<=de )|(?<=, )|(?<=\())?(?<!\d y )(?<!menor de )(\d{1,3}) años\b"
+    r"(?! (?:de|con|en|como|trabajando|fumando|tomando|atrás|o más))",
+    re.IGNORECASE,
+)
+NOMBRE = re.compile(rf"(?:\b[Mm]e llamo|\b[Mm]i nombre es|\b[Ss]e llama|\b[Ss]oy)\s+(?!Persona [A-Z]{{1,2}}\b)({NOMBRE_PROPIO})")
+# Terceros: «mi hijo Matías», «mi pareja Tomás», «la doctora Andrea Soto». El disparador no distingue mayusculas,
+# pero el nombre si debe empezar con mayuscula: «mi hijo tiene asma» o «mi doctor quiere» no calzan.
+PARENTESCO = (
+    r"hij[oa]s?|pareja|espos[oa]|marido|mujer|polol[oa]|novi[oa]|conviviente|madre|padre|mam[aá]|pap[aá]|herman[oa]|"
+    r"abuel[oa]|n?iet[oa]|t[ií][oa]|prim[oa]|sobrin[oa]|cu[ñn]ad[oa]|suegr[oa]|yerno|nuera|amig[oa]|compa[ñn]er[oa]|"
+    r"jef[ea]|profesor(?:a)?|doctor(?:a)?|m[eé]dic[oa]|pediatra|matron[a]?|enfermer[oa]|psic[oó]log[oa]|"
+    r"especialista|tratante|kinesi[oó]log[oa]|nutricionista"
+)
+TERCERO = re.compile(
+    rf"\b(?i:(?:mi|mis|su|sus|la|el)\s+(?:{PARENTESCO})|(?:Dr|Dra|Doctor|Doctora)\.?)\s+"
+    rf"(?:(?i:llamad[oa]|de nombre)\s+)?(?!Persona [A-Z]{{1,2}}\b)({NOMBRE_PROPIO})"
+)
+# Ocupaciones frecuentes, solo en primera persona («soy inspectora», «trabajo como enfermero»): decir «mi hijo es profesor»
+# o «soy diabética» no cuenta. La lista es cerrada y nunca estara completa: lo que falte lo puede marcar el modelo.
+OCUPACIONES = (
+    r"profesor|docente|educador|inspector|director|orientador|parvulari|"
+    r"enfermer|t[eé]cnic[oa] en enfermer[ií]a|param[eé]dic|m[eé]dic|doctor|dentista|matron|psic[oó]log|kinesi[oó]log|"
+    r"nutricionista|fonoaudi[oó]log|terapeuta|abogad|juez|notari|ingenier|arquitect|contador|auditor|administrativ|"
+    r"secretari|vendedor|cajer|garz[oó]n|cociner|panader|carnicer|conductor|chofer|taxista|camionero|mec[aá]nic|"
+    r"electricist|gasf[ií]ter|carpinter|alba[ñn]il|guardia|carabinero|polic[ií]a|bombero|militar|periodista|"
+    r"dise[ñn]ador|programador|peluquer|costurer|agricultor|pescador|minero|obrero|feriante|comerciante|empresari"
+)
+OCUPACION = re.compile(
+    rf"\b(?:[Ss]oy|[Tt]rabajo\s+(?:como|de)|[Mm]e\s+desempe[ñn]o\s+como|[Ee]jerzo\s+como)\s+(?:(?:un|una)\s+)?"
+    rf"((?:{OCUPACIONES})\w*)",
+    re.IGNORECASE,
+)
 INSTITUCIONES = {
     "Centro de Salud": r"CESFAM|[Cc]esfam|SAPU|CECOSF|[Cc]onsultorio|[Hh]ospital|[Cc]l[ií]nica|[Pp]osta",
     "Establecimiento Educacional": r"[Ll]iceo|[Cc]olegio|[Ee]scuela|[Jj]ard[ií]n [Ii]nfantil|[Uu]niversidad|[Ii]nstituto",
@@ -48,7 +80,7 @@ Lampa|Tiltil|San Bernardo|Buin|Calera de Tango|Paine|Melipilla|Curacaví|Talagan
 AMBIGUAS = set(
     "Florida|Laja|Nacimiento|Caldera|Constitución|Molina|Parral|Victoria|Castro|Independencia|Providencia|Colina|"
     "Coronel|Linares|Salamanca|La Granja|La Reina|El Bosque|La Unión|Los Andes|Los Lagos|Los Ángeles|"
-    "Estación Central|Recoleta|El Monte|Santa Cruz|La Cisterna|Freire|Negrete|Los Álamos|Bulnes|San Antonio".split("|")
+    "Estación Central|Recoleta|El Monte|Santa Cruz|La Cisterna|Freire|Negrete|Los Álamos|Bulnes|San Antonio|Tomé".split("|")
 )
 
 
@@ -69,6 +101,16 @@ CLINICO = re.compile(
     r"\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|ug|ml|gr?|UI|mUI|U|%|mmHg|mmol|meq|ng|pg|lpm|kg|cm)(?:/\w+)?\b"
     r"|\b(?:TSH|T3|T4|HbA1c|PSA|LDL|HDL|VIH|PCR|IMC|CD4|VHS|INR)\b(?:\s+libre)?(?:\s*(?:de|en|:|=))?\s*\d*(?:[.,]\d+)?"
     r"|\b\d{2,3}/\d{2,3}\b(?!/)",
+    re.IGNORECASE,
+)
+# Diagnosticos, enfermedades y remedios: identifican a la persona, pero son lo que se le consulta a la IA.
+# Si el modelo los marca como otra cosa («enfermedad de Fabry» como comuna), no se tocan.
+DIAGNOSTICO = re.compile(
+    r"\b(?:enfermedad(?:es)?|s[ií]ndrome|trastorno|diabet\w+|asma|anemia|hipo\w*tiroidismo|hipertensi[oó]n|c[aá]ncer|"
+    r"tumor|leucemia|linfoma|epilepsia|artritis|artrosis|lupus|fibrosis|esclerosis|colesterol|obesidad|depresi[oó]n|"
+    r"ansiedad|migra[ñn]a|gastritis|asm[aá]tic\w+|Fabry|Gaucher|Pompe|Huntington|Duchenne|Crohn|Parkinson|Alzheimer|"
+    r"salbutamol|metformina|levotiroxina|atorvastatina|sulfato ferroso|agalsidasa|insulina|losart[aá]n|enalapril|"
+    r"omeprazol|paracetamol|ibuprofeno|amoxicilina)\b",
     re.IGNORECASE,
 )
 
@@ -120,10 +162,26 @@ def detectar(texto: str) -> list[Hallazgo]:
         for m in re.finditer(rf"\b(?:{clase})\s+(?:(?:de|del|la|las|los)\s+){{0,2}}{NOMBRE_PROPIO}", texto):
             h.append((*m.span(), "institucion", "alias", categoria))
     h += [(*m.span(1), "nombre", "alias", "Persona") for m in NOMBRE.finditer(texto)]
+    h += [(*m.span(1), "nombre", "alias", "Persona") for m in TERCERO.finditer(texto)]
+    h += [(*m.span(1), "ocupacion", "generalizar", "[trabajo]") for m in OCUPACION.finditer(texto)]
     for patron in (_claras, _ambiguas):
         h += [(*m.span(), "comuna", "alias", "Comuna") for m in patron.finditer(texto)]
     return h
 
 
 def es_clinico(texto: str, inicio: int, fin: int) -> bool:
-    return any(m.start() < fin and inicio < m.end() for m in CLINICO.finditer(texto) if m.group().strip())
+    return any(
+        m.start() < fin and inicio < m.end()
+        for patron in (CLINICO, DIAGNOSTICO) for m in patron.finditer(texto) if m.group().strip()
+    )
+
+
+def _clave(s: str) -> str:
+    return _sin_tildes(" ".join(s.lower().split()))
+
+
+_COMUNAS_CLAVE = {_clave(c) for c in COMUNAS}
+
+
+def es_comuna(trozo: str) -> bool:
+    return _clave(trozo) in _COMUNAS_CLAVE

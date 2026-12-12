@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/figtree"; // incluida en el proyecto: la pagina no le pide nada a internet
+import "@fontsource-variable/gabarito";
 import "./globals.css";
 
 export const metadata: Metadata = {

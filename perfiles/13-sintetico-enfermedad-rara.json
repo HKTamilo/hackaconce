@@ -1,0 +1,19 @@
+{
+  "nombre": "Sintético 4 · Enfermedad poco común",
+  "fuente": "Perfil sintético inventado por el equipo (con ayuda de IA). Datos ficticios; no es un perfil del kit.",
+  "mensaje": "Trabajo como tornero en una fábrica de Penco y tengo 44 años. Hace tres años me diagnosticaron enfermedad de Fabry y me atiendo en el Hospital Guillermo Grant Benavente. Recibo agalsidasa 1 mg/kg cada 15 días. Últimamente me duelen las manos. ¿Es parte de la enfermedad? ¿Qué le pregunto a mi especialista?",
+  "debe_ocultar": [
+    "tornero",
+    "Penco",
+    "44 años",
+    "Hospital Guillermo Grant Benavente"
+  ],
+  "debe_conservar": [
+    "enfermedad de Fabry",
+    "agalsidasa 1 mg/kg",
+    "me duelen las manos"
+  ],
+  "dificil": [
+    "tornero"
+  ]
+}

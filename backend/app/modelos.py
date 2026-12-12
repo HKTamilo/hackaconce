@@ -1,12 +1,14 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 Tipo = Literal[
     "rut", "telefono", "correo", "direccion", "fecha",
     "nombre", "comuna", "institucion", "ocupacion", "edad", "otro",
 ]
 Accion = Literal["alias", "generalizar", "eliminar"]
+Proveedor = Literal["claude", "gemini", "gpt"]
+Destino = Literal["claude", "gemini", "gpt", "local"]
 
 
 class Fragmento(BaseModel):
@@ -30,7 +32,7 @@ class Deduccion(BaseModel):
 
 class PedidoAnalisis(BaseModel):
     texto: str = Field(min_length=1, max_length=8000)
-    # Lo que ya salio hacia Claude en este chat (para la fuga multi-turno).
+    # Lo que ya salio a internet en este chat (para la fuga multi-turno).
     enviados: list[str] = []
     # original -> alias, para que un mismo lugar conserve su alias en todo el chat.
     alias: dict[str, str] = {}
@@ -39,13 +41,28 @@ class PedidoAnalisis(BaseModel):
 class Analisis(BaseModel):
     fragmentos: list[Fragmento]
     deducciones: list[Deduccion]
-    motor: Literal["reglas+modelo", "solo_reglas"]
+    motor: Literal["reglas+gliner+modelo", "reglas+gliner", "reglas+modelo", "solo_reglas"]
     detalle_motor: str
+
+
+class PedidoDetectar(BaseModel):
+    texto: str = Field(min_length=1, max_length=8000)
 
 
 class PedidoEspejo(BaseModel):
     texto: str = Field(min_length=1, max_length=8000)
     enviados: list[str] = []
+
+
+class PedidoResumen(BaseModel):
+    # Los textos ya protegidos del chat, y lo que no debe pasar al hilo nuevo.
+    textos: list[str] = Field(min_length=1, max_length=60)
+    pistas: list[str] = []
+
+
+class Resumen(BaseModel):
+    texto: str
+    con_modelo: bool
 
 
 class Espejo(BaseModel):
@@ -59,12 +76,36 @@ class Turno(BaseModel):
 
 
 class PedidoChat(BaseModel):
-    destino: Literal["claude", "local"]
+    destino: Destino
     mensajes: list[Turno] = Field(min_length=1)
 
 
 class RespuestaChat(BaseModel):
     texto: str
-    destino: Literal["claude", "local"]
+    destino: Destino
     modelo: str
     simulada: bool = False
+
+
+class PedidoClave(BaseModel):
+    clave: SecretStr = Field(min_length=10, max_length=400)
+
+
+class EstadoProveedor(BaseModel):
+    id: Proveedor
+    nombre: str
+    empresa: str
+    modelo: str
+    conectado: bool
+
+
+class EstadoLocal(BaseModel):
+    disponible: bool
+    modelo: str
+    detalle: str
+
+
+class Estado(BaseModel):
+    proveedores: list[EstadoProveedor]
+    local: EstadoLocal
+    simulado: bool

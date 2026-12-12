@@ -1,0 +1,21 @@
+{
+  "nombre": "Sintético 1 · Madre, hijo con asma",
+  "fuente": "Perfil sintético inventado por el equipo (con ayuda de IA). Datos ficticios; no es un perfil del kit.",
+  "mensaje": "Hola, me llamo Carolina Fuentes Araya, tengo 38 años, vivo en Chiguayante y trabajo de cajera en un supermercado de Hualqui. Mi hijo Matías, de 7 años, usa salbutamol 100 mcg cada 6 horas y lo atienden en el CESFAM Pedro de Valdivia. Mi correo es caro.fuentes@correo.cl y mi celular es 9 8765 4321. ¿Es normal que tosa de noche? ¿Qué le pregunto a la pediatra?",
+  "debe_ocultar": [
+    "Carolina Fuentes Araya",
+    "38 años",
+    "Chiguayante",
+    "cajera",
+    "Hualqui",
+    "Matías",
+    "CESFAM Pedro de Valdivia",
+    "caro.fuentes@correo.cl",
+    "9 8765 4321"
+  ],
+  "debe_conservar": [
+    "salbutamol 100 mcg",
+    "tosa de noche"
+  ],
+  "dificil": []
+}

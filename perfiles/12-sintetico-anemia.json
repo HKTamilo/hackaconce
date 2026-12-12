@@ -1,0 +1,22 @@
+{
+  "nombre": "Sintético 3 · Estudiante, anemia",
+  "fuente": "Perfil sintético inventado por el equipo (con ayuda de IA). Datos ficticios; no es un perfil del kit.",
+  "mensaje": "Hola, soy estudiante de Enfermería en la Universidad de Concepción, tengo 21 años y vivo en San Pedro de la Paz con mi pareja Tomás. Me salió ferritina 8 ng/mL y hemoglobina 10.2 g/dL. Mi doctora Andrea Soto, del Hospital Regional, me recetó sulfato ferroso 40 mg. ¿Puedo tomarlo con café? ¿Qué más debería preguntarle?",
+  "debe_ocultar": [
+    "Universidad de Concepción",
+    "21 años",
+    "San Pedro de la Paz",
+    "Tomás",
+    "Andrea Soto",
+    "Hospital Regional",
+    "Enfermería"
+  ],
+  "debe_conservar": [
+    "ferritina 8 ng/mL",
+    "hemoglobina 10.2 g/dL",
+    "sulfato ferroso 40 mg"
+  ],
+  "dificil": [
+    "Enfermería"
+  ]
+}

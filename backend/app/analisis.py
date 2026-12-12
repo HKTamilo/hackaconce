@@ -2,7 +2,7 @@
 import re
 from typing import get_args
 
-from . import local, reglas
+from . import local, pii, reglas
 from .modelos import Analisis, Deduccion, Espejo, Fragmento
 
 # Lo que el modelo puede proponer: tipo -> (accion, alias o reemplazo)
@@ -16,7 +16,7 @@ DEL_MODELO = {
 ATRIBUTOS = ["Identidad", "Dónde vive", "Trabajo o estudio", "Edad", "Salud", "Familia", "Situación económica", "Otro"]
 POR_TIPO = {
     "rut": "Identidad", "telefono": "Identidad", "correo": "Identidad", "nombre": "Identidad",
-    "direccion": "Dónde vive", "comuna": "Dónde vive", "institucion": "Dónde se atiende, trabaja o estudia",
+    "direccion": "Dónde vive", "comuna": "Dónde vive", "institucion": "Lugares que frecuenta",
     "ocupacion": "Trabajo o estudio", "edad": "Edad", "fecha": "Fechas exactas",
 }
 
@@ -56,7 +56,8 @@ PEDIR_FRAGMENTOS = """
 "fragmentos": trozos COPIADOS EXACTOS del mensaje que ayudan a identificar a la persona: nombres, comunas,
 barrios, lugares de trabajo, estudio o atención, cargos u ocupaciones, y otros detalles únicos.
 Copia lo más corto posible. NUNCA marques enfermedades, síntomas, remedios, dosis, exámenes ni resultados:
-se necesitan para una buena respuesta."""
+se necesitan para una buena respuesta.
+Ejemplo: en «soy inspectora en el Liceo Los Aromos» marca «inspectora» (tipo ocupacion) y «Liceo Los Aromos» (tipo institucion)."""
 
 
 def _normal(s: str) -> str:
@@ -86,7 +87,7 @@ def _deducciones_de_reglas(texto: str) -> list[Deduccion]:
         pistas = grupos.setdefault(POR_TIPO[tipo], [])
         if texto[ini:fin] not in pistas:
             pistas.append(texto[ini:fin])
-    return [Deduccion(atributo=a, valor="Aparece escrito en el mensaje", pistas=p, confianza="alta")
+    return [Deduccion(atributo=a, valor="Está escrito tal cual", pistas=p, confianza="alta")
             for a, p in grupos.items()]
 
 
@@ -116,6 +117,12 @@ def _del_modelo(crudos, texto: str):
         if not 3 <= len(trozo) <= 60:
             continue
         accion, reemplazo = DEL_MODELO[f["tipo"]]
+        # Una comuna de verdad esta en la lista; un barrio o localidad se acepta solo si empieza con mayuscula
+        # («doctor» o «enfermedad de Fabry» no son lugares).
+        if f["tipo"] == "comuna" and not reglas.es_comuna(trozo) and not trozo[0].isupper():
+            continue
+        if f["tipo"] == "ocupacion" and trozo.lower().startswith("estudiante"):
+            reemplazo = "[estudios]"
         for m in re.finditer(rf"(?<!\w){re.escape(trozo)}(?!\w)", texto, re.IGNORECASE):
             if not reglas.es_clinico(texto, *m.span()):
                 yield (*m.span(), f["tipo"], accion, reemplazo)
@@ -144,6 +151,11 @@ def fragmentar(texto: str, crudos, alias: dict[str, str]) -> list[Fragmento]:
                 conocidos[clave] = nombre
                 usados.add(nombre)
             reemplazo = conocidos[clave]
+        # «la Universidad X» -> «el Establecimiento Educacional A»: el alias es masculino, hay que llevarse el articulo.
+        if tipo == "institucion" and accion == "alias" and (art := re.search(r"\b([Ll])as?\s+$", texto[:ini])):
+            ini = art.start()
+            reemplazo = ("El " if art.group(1) == "L" else "el ") + reemplazo
+            trozo = texto[ini:fin]
         salida.append(Fragmento(
             inicio=ini, fin=fin, texto=trozo, tipo=tipo, accion=accion, reemplazo=reemplazo,
             origen="regla" if (ini, fin) in claves else "modelo",
@@ -163,18 +175,31 @@ def _esquema(**propiedades) -> dict:
 
 async def analizar(texto: str, enviados: list[str], alias: dict[str, str]) -> Analisis:
     todo = "\n".join([*enviados, texto])
+    de_pii, falla_pii = None, ""
+    if pii.activo():
+        try:
+            de_pii = await pii.fragmentos(texto)
+        except pii.PiiNoDisponible as e:
+            falla_pii = f"GLiNER2 no disponible: {e}"
     try:
         datos = await local.json_estructurado(
             BASE + PEDIR_FRAGMENTOS, _mensaje(texto, enviados),
             _esquema(fragmentos=ESQUEMA_FRAGMENTOS, deducciones=ESQUEMA_DEDUCCIONES),
         )
-        motor, detalle = "reglas+modelo", local.modelo()
+        falla_qwen = ""
     except local.LocalNoDisponible as e:
-        datos, motor, detalle = {}, "solo_reglas", str(e)
+        datos, falla_qwen = {}, str(e)
+    del_qwen = datos.get("fragmentos")
+    crudos = [*(de_pii or []), *(del_qwen if isinstance(del_qwen, list) else [])]
+    motor = "+".join(["reglas", *(["gliner"] if de_pii is not None else []), *([] if falla_qwen else ["modelo"])])
+    usados = [n for n, ok in ((pii.modelo(), de_pii is not None), (local.modelo(), not falla_qwen)) if ok]
+    detalle = " + ".join(usados) or "; ".join(x for x in (falla_qwen, falla_pii) if x)
+    if usados and (falla_qwen or falla_pii):
+        detalle += f" ({falla_qwen or falla_pii})"
     return Analisis(
-        fragmentos=fragmentar(texto, datos.get("fragmentos"), alias),
+        fragmentos=fragmentar(texto, crudos, alias),
         deducciones=_unir(_limpiar_deducciones(datos.get("deducciones"), todo), _deducciones_de_reglas(todo)),
-        motor=motor, detalle_motor=detalle,
+        motor=motor if motor != "reglas" else "solo_reglas", detalle_motor=detalle,
     )
 
 
