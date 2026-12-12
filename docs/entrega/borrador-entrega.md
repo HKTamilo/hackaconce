@@ -1,5 +1,7 @@
 # Borrador de entrega · Chat Seguro
 
+> **Borrador antiguo.** La versión vigente son los PDF de esta misma carpeta. Si algo no coincide, valen los PDF.
+
 Track 1 (Privacidad y datos personales) · camino **Construir** · Hackaconce 2026.
 Lo que está entre `[corchetes]` lo debe completar el equipo con resultados reales. No lo inventes: el jurado puede preguntar.
 No tengo la plantilla oficial de la hoja de riesgos del kit; este borrador sigue las cuatro preguntas de la sección 8.2 de las bases. Si la plantilla pide otro formato, se copia el contenido.
