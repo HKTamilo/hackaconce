@@ -117,6 +117,12 @@ def _del_modelo(crudos, texto: str):
         if not 3 <= len(trozo) <= 60:
             continue
         accion, reemplazo = DEL_MODELO[f["tipo"]]
+        # Una comuna de verdad esta en la lista; un barrio o localidad se acepta solo si empieza con mayuscula
+        # («doctor» o «enfermedad de Fabry» no son lugares).
+        if f["tipo"] == "comuna" and not reglas.es_comuna(trozo) and not trozo[0].isupper():
+            continue
+        if f["tipo"] == "ocupacion" and trozo.lower().startswith("estudiante"):
+            reemplazo = "[estudios]"
         for m in re.finditer(rf"(?<!\w){re.escape(trozo)}(?!\w)", texto, re.IGNORECASE):
             if not reglas.es_clinico(texto, *m.span()):
                 yield (*m.span(), f["tipo"], accion, reemplazo)
@@ -145,6 +151,11 @@ def fragmentar(texto: str, crudos, alias: dict[str, str]) -> list[Fragmento]:
                 conocidos[clave] = nombre
                 usados.add(nombre)
             reemplazo = conocidos[clave]
+        # «la Universidad X» -> «el Establecimiento Educacional A»: el alias es masculino, hay que llevarse el articulo.
+        if tipo == "institucion" and accion == "alias" and (art := re.search(r"\b([Ll])as?\s+$", texto[:ini])):
+            ini = art.start()
+            reemplazo = ("El " if art.group(1) == "L" else "el ") + reemplazo
+            trozo = texto[ini:fin]
         salida.append(Fragmento(
             inicio=ini, fin=fin, texto=trozo, tipo=tipo, accion=accion, reemplazo=reemplazo,
             origen="regla" if (ini, fin) in claves else "modelo",

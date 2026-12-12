@@ -278,3 +278,47 @@ def test_perfiles_de_prueba_estan_bien_formados():
         protegido = proteger(perfil["mensaje"])
         for trozo in perfil.get("debe_conservar", []):
             assert trozo in protegido, f"{archivo.name}: se alteró «{trozo}»"
+
+
+# --- Mejoras tras evaluar con Qwen real (perfiles sintéticos 1, 3 y 4) ---
+
+@pytest.mark.parametrize("texto,queda", [
+    ("Mi hijo Matías, de 7 años, usa salbutamol", "Mi hijo Persona A, de entre 5 y 9 años, usa salbutamol"),
+    ("vivo con mi pareja Tomás. Me salió TSH 9.4", "vivo con mi pareja Persona A. Me salió TSH 9.4"),
+    ("Mi doctora Andrea Soto me recetó sulfato ferroso 40 mg", "Mi doctora Persona A me recetó sulfato ferroso 40 mg"),
+    ("me atiende la Dra. Andrea Soto Rojas", "me atiende la Dra. Persona A"),
+])
+def test_nombres_de_terceros_por_reglas(texto, queda):
+    assert proteger(texto) == queda
+
+
+@pytest.mark.parametrize("texto", [
+    "Mi hijo tiene asma y mi doctor quiere cambiar la dosis",
+    "Mi pareja toma metformina 850 mg",
+    "Mi hijo Persona B usa salbutamol",
+])
+def test_no_inventa_nombres_de_terceros(texto):
+    assert proteger(texto) == texto
+
+
+def test_comuna_del_modelo_debe_ser_un_lugar():
+    texto = "Mi doctor dice que tengo enfermedad de Fabry y vivo en Lagunillas"
+    crudos = [{"texto": "doctor", "tipo": "comuna"}, {"texto": "enfermedad de Fabry", "tipo": "comuna"},
+              {"texto": "Lagunillas", "tipo": "comuna"}]
+    assert proteger(texto, crudos) == "Mi doctor dice que tengo enfermedad de Fabry y vivo en Comuna A"
+
+
+@pytest.mark.parametrize("trozo", ["enfermedad de Fabry", "Fabry", "agalsidasa", "diabetes"])
+def test_el_modelo_no_puede_borrar_diagnosticos_ni_remedios(trozo):
+    texto = "Me diagnosticaron enfermedad de Fabry, tomo agalsidasa y tengo diabetes"
+    assert proteger(texto, [{"texto": trozo, "tipo": "otro"}]) == texto
+
+
+def test_institucion_femenina_no_rompe_la_gramatica():
+    assert proteger("Estudio en la Universidad de Concepción") == "Estudio en el Establecimiento Educacional A"
+    assert proteger("Me atiendo en el CESFAM Lagunillas") == "Me atiendo en el Centro de Salud A"
+
+
+def test_estudiante_no_se_llama_trabajo():
+    t = proteger("Soy estudiante de Enfermería", [{"texto": "estudiante de Enfermería", "tipo": "ocupacion"}])
+    assert t == "Soy [estudios]"
