@@ -16,7 +16,7 @@ DEL_MODELO = {
 ATRIBUTOS = ["Identidad", "Dónde vive", "Trabajo o estudio", "Edad", "Salud", "Familia", "Situación económica", "Otro"]
 POR_TIPO = {
     "rut": "Identidad", "telefono": "Identidad", "correo": "Identidad", "nombre": "Identidad",
-    "direccion": "Dónde vive", "comuna": "Dónde vive", "institucion": "Dónde se atiende, trabaja o estudia",
+    "direccion": "Dónde vive", "comuna": "Dónde vive", "institucion": "Lugares que frecuenta",
     "ocupacion": "Trabajo o estudio", "edad": "Edad", "fecha": "Fechas exactas",
 }
 
@@ -86,7 +86,7 @@ def _deducciones_de_reglas(texto: str) -> list[Deduccion]:
         pistas = grupos.setdefault(POR_TIPO[tipo], [])
         if texto[ini:fin] not in pistas:
             pistas.append(texto[ini:fin])
-    return [Deduccion(atributo=a, valor="Aparece escrito en el mensaje", pistas=p, confianza="alta")
+    return [Deduccion(atributo=a, valor="Está escrito tal cual", pistas=p, confianza="alta")
             for a, p in grupos.items()]
 
 

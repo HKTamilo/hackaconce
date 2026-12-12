@@ -56,6 +56,22 @@ async def _chat(cuerpo: dict, espera: float) -> str:
         raise LocalNoDisponible("Ollama devolvió una respuesta inesperada") from e
 
 
+async def estado() -> tuple[bool, str]:
+    """Dice si el modelo local esta listo, sin cargarlo."""
+    try:
+        url = _url()
+        async with httpx.AsyncClient(timeout=2, trust_env=False) as c:
+            r = await c.get(f"{url}/api/tags")
+        nombres = {m["name"] for m in r.json()["models"]}
+    except LocalNoDisponible as e:
+        return False, str(e)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return False, "Ollama no está corriendo"
+    if modelo() not in nombres and f"{modelo()}:latest" not in nombres:
+        return False, f"falta descargar el modelo {modelo()}"
+    return True, "listo"
+
+
 async def json_estructurado(sistema: str, usuario: str, esquema: dict) -> dict:
     contenido = await _chat({
         "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],

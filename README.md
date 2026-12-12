@@ -3,29 +3,149 @@
 Muestra qué podría adivinar una IA de tu mensaje **antes** de enviarlo, reemplaza lo que te identifica y conserva lo clínico.
 Hackaconce 2026, Track 1 (Privacidad y datos personales), camino Construir.
 
-## Correrlo
+- [Felipe: cómo correrlo en tu notebook con la RTX 4070](#felipe-cómo-correrlo-en-tu-notebook-con-la-rtx-4070)
+- [Mac o Linux](#mac-o-linux)
+- [Conectar Claude, Gemini o ChatGPT](#conectar-claude-gemini-o-chatgpt)
+- [Cómo funciona](#cómo-funciona)
 
-Requiere Python 3.10+, Node 22.18+ y [Ollama](https://ollama.com). Se usan dos terminales.
+## Felipe: cómo correrlo en tu notebook con la RTX 4070
 
-**1. Modelo local.** PC con RTX 4060: `ollama pull qwen2.5:7b`. Mac con 8 GB: `ollama pull qwen2.5:3b` y `OLLAMA_MODELO=qwen2.5:3b` en `backend/.env`.
+Tu notebook es el equipo principal de la demo: ahí corre Qwen, el modelo local que detecta las pistas. La 4070 de notebook
+suele traer 8 GB de memoria de video, y `qwen2.5:7b` debería caber completo. Todo esto es para Windows, en PowerShell.
 
-**2. Backend** (desde `backend/`)
+### 1. Instalar lo necesario (una vez)
 
-| Mac / Linux | Windows |
+Conecta el cargador: con batería la tarjeta rinde mucho menos.
+
+```powershell
+winget install Git.Git Python.Python.3.13 OpenJS.NodeJS.LTS Ollama.Ollama
+```
+
+Cierra PowerShell, ábrelo de nuevo y baja el modelo (unos 5 GB; si el wifi está lento, usa datos móviles):
+
+```powershell
+ollama pull qwen2.5:7b
+```
+
+### 2. Bajar el proyecto
+
+```powershell
+git clone https://github.com/FeliRow196/Track_1_Grupo10.git
+cd Track_1_Grupo10
+```
+
+### 3. Encender el backend (primera ventana)
+
+```powershell
+cd backend
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+Déjala abierta. Las próximas veces basta con `cd backend` y la última línea.
+
+### 4. Encender la interfaz (segunda ventana)
+
+```powershell
+cd Track_1_Grupo10\frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Abre http://localhost:3000. Abajo a la izquierda debe decir **Modelo local: qwen2.5:7b** con el punto verde.
+
+### 5. Comprobar que usa la tarjeta
+
+Pulsa «Ejemplo propio» y «Revisar mensaje». La primera vez demora más, porque carga el modelo. Después, en otra ventana:
+
+```powershell
+ollama ps
+```
+
+La columna `PROCESSOR` debe decir **100% GPU**. Si aparece CPU, cierra juegos y navegadores pesados, actualiza el driver de NVIDIA
+y reinicia Ollama. Si sigue igual, usa un modelo más chico: `ollama pull qwen2.5:3b`, copia `backend\.env.example` como
+`backend\.env` y cambia `OLLAMA_MODELO=qwen2.5:3b`.
+
+### 6. Lo que necesitamos de ti, en orden
+
+1. **Cargar los tres perfiles del kit** en `perfiles/` (formato [más abajo](#perfiles-de-prueba)).
+2. **Probar el espejo con cada perfil** y anotar: qué pistas se le escapan, qué marca de más y cuántos segundos tarda.
+   Esto es lo más importante: hasta ahora solo se probó con un modelo de mentira.
+3. **Ajustar las instrucciones del modelo** en `backend/app/analisis.py` (variables `BASE` y `PEDIR_FRAGMENTOS`). Cambia una cosa a
+   la vez y vuelve a probar los tres perfiles.
+4. **Conectar Claude** y hacer el flujo completo.
+5. **Apagar el wifi** y probar «Responder aquí, sin internet». Es un buen momento para el pitch.
+6. **Antes de presentar:** cargador puesto, suspensión desactivada y un mensaje de prueba para dejar el modelo cargado.
+
+### 7. Subir tus cambios
+
+```powershell
+git pull
+git add -A
+git commit -m "Qué cambiaste"
+git push
+```
+
+Haz `git pull` antes de empezar y avisa en qué archivo trabajas, para no pisarnos.
+
+### Si algo falla
+
+| Qué ves | Qué hacer |
 |---|---|
-| `python3 -m venv .venv` | `py -m venv .venv` |
-| `.venv/bin/pip install -r requirements.txt` | `.venv\Scripts\pip install -r requirements.txt` |
-| `cp .env.example .env` y poner la clave | `copy .env.example .env` y poner la clave |
-| `.venv/bin/python -m uvicorn app.main:app --port 8000` | `.venv\Scripts\python -m uvicorn app.main:app --port 8000` |
+| «El backend no responde» | La primera ventana se cerró o dio error. Repite el paso 3 |
+| «Ollama no está corriendo» | Abre Ollama desde el menú Inicio |
+| «falta descargar el modelo» | `ollama pull qwen2.5:7b` |
+| «Revisión básica, solo con reglas» | El modelo local no respondió. La app funciona igual, pero detecta menos |
+| «el modelo local tardó demasiado» | Vuelve a intentar: suele ser la primera carga. Si se repite, revisa el paso 5 |
+| `py` no se reconoce | Usa `python` en vez de `py` |
 
-**3. Interfaz** (desde `frontend/`): `npm install` y `npm run dev`. Abrir http://localhost:3000.
+## Mac o Linux
 
-Sin clave de Claude se puede ensayar con `MODO_SIMULADO=1`: la interfaz rotula la respuesta como simulada.
+Requiere Python 3.10+, Node 22.18+ y [Ollama](https://ollama.com). En un Mac con 8 GB usa `qwen2.5:3b`: cópiate `backend/.env.example`
+como `backend/.env` y cambia `OLLAMA_MODELO`.
+
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --port 8000
+```
+
+En otra terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Conectar Claude, Gemini o ChatGPT
+
+Botón **Conectar una IA**, abajo a la izquierda: muestra dónde sacar la clave de cada una, la pegas y se prueba sin enviar ningún mensaje.
+La clave queda solo en memoria y se borra al cerrar el backend. Para no pegarla cada vez, ponla en `backend/.env`.
+
+- **Nunca subas una clave a GitHub ni la mandes por chat.** El archivo `.env` está excluido de git.
+- **Gemini gratis no es para datos de salud:** según sus [términos](https://ai.google.dev/gemini-api/terms), Google puede usar lo enviado
+  para mejorar sus productos y personas pueden leerlo. Con facturación activa no se usa para eso.
+- **Sin clave:** «Copiar texto protegido» y pegarlo en la web de la IA que prefieras.
+- **Para ensayar sin gastar:** `MODO_SIMULADO=1` en `backend/.env`. La interfaz avisa que las respuestas son simuladas.
+
+Cada chat queda atado a una sola IA, para no mandarle a una empresa lo que ya conversaste con otra.
 
 ## Perfiles de prueba
 
-Cada archivo de `perfiles/*.json` es un botón en la interfaz. Copiar ahí los **tres perfiles ficticios del kit** con el mismo
-formato de `00-ejemplo-propio.json`. Nunca usar datos reales.
+Cada archivo de `perfiles/*.json` es un botón en la pantalla inicial. Solo los **tres perfiles ficticios del kit**, nunca datos reales:
+
+```json
+{
+  "nombre": "Nombre del botón",
+  "fuente": "Perfil ficticio 1 del kit de Hackaconce",
+  "mensaje": "El texto que se escribe en el chat"
+}
+```
+
+Guarda los archivos en UTF-8 para que no se rompan las tildes.
 
 ## Cómo funciona
 
@@ -34,28 +154,32 @@ formato de `00-ejemplo-propio.json`. Nunca usar datos reales.
 3. `backend/app/analisis.py`: une ambas. El modelo solo **señala** trozos y el código los reemplaza, para que no pueda cambiar
    una dosis. Se descartan las deducciones cuyas pistas no estén en el texto.
 4. El mismo análisis se repite sobre el texto protegido, para mostrar lo que todavía se filtra.
-5. `backend/app/nube.py`: único archivo que envía texto a internet (Claude).
-6. `frontend/lib/camuflaje.ts`: repone los datos reales solo en la pantalla.
+5. `backend/app/nube.py`: único archivo que envía texto a internet (Claude, Gemini o ChatGPT).
+6. `frontend/lib/camuflaje.ts`: arma el texto protegido y repone los datos reales solo en la pantalla.
+
+Las pantallas están en `frontend/app/`: `page.tsx` (lista de chats), `Conversacion.tsx`, `Revision.tsx` (el espejo) y `Conexion.tsx`.
 
 ## Quién accede a los datos
 
 - **Este computador:** el mensaje original, solo en memoria. No hay base de datos ni se registran mensajes.
-- **Anthropic:** el texto protegido, **que incluye los datos de salud**, o el original si la persona lo elige.
-- **Nadie más.** En modo local no sale nada.
+- **La IA que elijas (Anthropic, Google u OpenAI):** el texto protegido, **que incluye los datos de salud**, o el original si la
+  persona lo decide. Cada empresa lo trata según sus propias condiciones.
+- **Nadie más.** Al responder sin internet no sale nada.
 
 ## Límites conocidos
 
 - Es seudonimización, no anonimización: una enfermedad rara o una combinación inusual puede seguir identificando.
 - Un modelo local pequeño deduce menos que uno grande: que no encuentre pistas no significa que no existan.
 - La lista de comunas no está completa, y sin Ollama solo actúan las reglas (la interfaz lo avisa).
+- Necesita un computador con buena tarjeta de video: hoy no llega a quien solo tiene un celular.
 
 ## Pruebas
 
-`.venv/bin/python -m pytest -q` en `backend/` y `npm test` en `frontend/`.
+En `backend/`: `.venv/bin/python -m pytest -q` (Windows: `.venv\Scripts\python -m pytest -q`). En `frontend/`: `npm test`.
 
 ## Declaración de uso de IA
 
-- **Claude Code:** revisión del plan y escritura de la base de este código.
-- **Claude Haiku 5.5:** responde la consulta protegida dentro del producto.
+- **Claude Code:** revisión del plan, escritura de este código y de esta guía.
+- **Claude Haiku 5.5, Gemini 3.8 Flash o GPT-6 Luna:** responden la consulta protegida, según cuál elija la persona.
 - **Qwen 2.5:** análisis y respuestas locales dentro del producto.
 - Completar con las demás herramientas que use el equipo.

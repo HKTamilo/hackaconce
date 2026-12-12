@@ -10,16 +10,32 @@ export type Fragmento = {
   reemplazo: string;
 };
 
-/** Reemplaza en el texto original solo los fragmentos activos. */
-export function proteger(original: string, fragmentos: (Fragmento & { activo: boolean })[]): string {
-  let salida = "";
+export type FragmentoEditable = Fragmento & { activo: boolean };
+
+/** Un pedazo del mensaje: `i` apunta al fragmento, o es null si es texto comun. */
+export type Parte = { original: string; saliente: string; i: number | null };
+
+/** Parte el mensaje en texto comun y fragmentos, en orden. */
+export function partir(original: string, fragmentos: FragmentoEditable[]): Parte[] {
+  const partes: Parte[] = [];
   let cursor = 0;
-  for (const f of [...fragmentos].sort((a, b) => a.inicio - b.inicio)) {
-    if (!f.activo) continue;
-    salida += original.slice(cursor, f.inicio) + f.reemplazo;
+  const comun = (hasta: number) => {
+    const t = original.slice(cursor, hasta);
+    if (t) partes.push({ original: t, saliente: t, i: null });
+  };
+  for (const [i, f] of [...fragmentos.entries()].sort((a, b) => a[1].inicio - b[1].inicio)) {
+    comun(f.inicio);
+    const t = original.slice(f.inicio, f.fin);
+    partes.push({ original: t, saliente: f.activo ? f.reemplazo : t, i });
     cursor = f.fin;
   }
-  return salida + original.slice(cursor);
+  comun(original.length);
+  return partes;
+}
+
+/** El texto que saldria a internet: solo cambia los fragmentos activos. */
+export function proteger(original: string, fragmentos: FragmentoEditable[]): string {
+  return partir(original, fragmentos).map((p) => p.saliente).join("");
 }
 
 export type Trozo = { texto: string; real: boolean };

@@ -1,8 +1,10 @@
 import asyncio
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app import analisis, local, nube
+from app.main import app
 from app.modelos import Turno
 
 MENSAJE = (
@@ -90,4 +92,48 @@ def test_local_rechaza_destinos_fuera_del_equipo(monkeypatch, var, valor):
 
 def test_respuesta_simulada_se_declara(monkeypatch):
     monkeypatch.setenv("MODO_SIMULADO", "1")
-    assert "simulada" in asyncio.run(nube.responder([Turno(role="user", content="hola")]))
+    assert "simulada" in asyncio.run(nube.responder("gemini", [Turno(role="user", content="hola")]))
+
+
+@pytest.fixture
+def api(monkeypatch):
+    for v in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "MODO_SIMULADO"):
+        monkeypatch.setenv(v, "")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(nube, "_claves", {})
+    return TestClient(app, base_url="http://localhost")
+
+
+def conectados(api):
+    return [p["id"] for p in api.get("/api/estado").json()["proveedores"] if p["conectado"]]
+
+
+def test_sin_clave_avisa_y_no_envia(api):
+    for destino in ("claude", "gemini", "gpt"):
+        r = api.post("/api/chat", json={"destino": destino, "mensajes": [{"role": "user", "content": "hola"}]})
+        assert r.status_code == 502 and "Conecta" in r.json()["detail"]
+
+
+def test_conectar_guarda_solo_claves_que_sirven(api, monkeypatch):
+    async def revisar(proveedor, clave):
+        if "mala" in clave:
+            raise nube.NubeNoDisponible("La clave no es válida")
+    monkeypatch.setattr(nube, "_probar", revisar)
+    assert api.post("/api/conexion/gpt", json={"clave": "clave-mala-123"}).status_code == 502
+    assert conectados(api) == []
+    assert api.post("/api/conexion/gpt", json={"clave": "clave-buena-123"}).status_code == 204
+    assert conectados(api) == ["gpt"]
+    assert "clave-buena" not in api.get("/api/estado").text
+    api.delete("/api/conexion/gpt")
+    assert conectados(api) == []
+
+
+def test_desconectar_tambien_ignora_la_clave_del_env(api, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "clave-del-env")
+    assert conectados(api) == ["gemini"]
+    api.delete("/api/conexion/gemini")
+    assert conectados(api) == []
+
+
+def test_rechaza_otros_hosts(api):
+    assert api.get("/api/estado", headers={"host": "sitio-malo.com"}).status_code == 400
